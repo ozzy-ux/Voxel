@@ -206,7 +206,8 @@
     },
   ];
 
-  const EXPRS = ['neutral', 'happy', 'surprised', 'angry', 'cool', 'sleepy', 'wink'];
+  const HEAT = 0xFF6B5A;
+  const EXPRS = ['neutral', 'happy', 'surprised', 'angry', 'cool', 'sleepy', 'wink', 'dizzy', 'panic', 'fierce'];
   const EXPR_LABELS = [
     ['neutral', 'Neutral'],
     ['happy', 'Happy'],
@@ -215,6 +216,9 @@
     ['cool', 'Cool'],
     ['sleepy', 'Sleepy'],
     ['wink', 'Wink'],
+    ['dizzy', 'Dizzy'],
+    ['panic', 'Panic'],
+    ['fierce', 'Fierce'],
   ];
   const BLINKS = { neutral: 1, surprised: 1 };
 
@@ -233,6 +237,9 @@
       case 'cool': return mirror([[-4, ey + 1, DARK], [-3, ey + 1, DARK], [-2, ey + 1, DARK], [-1, ey + 1, DARK], [-4, ey, DARK], [-3, ey, SHINE], [-2, ey, DARK]]);
       case 'sleepy': return mirror([[-4, ey, DARK], [-3, ey, DARK], [-2, ey, DARK]]);
       case 'wink': return eyeOpen(ey).concat([[1, ey, DARK], [2, ey + 1, DARK], [3, ey, DARK]]);
+      case 'dizzy': return mirror([[-4, ey + 2, DARK], [-2, ey + 2, DARK], [-3, ey + 1, DARK], [-4, ey, DARK], [-2, ey, DARK]]);
+      case 'panic': return mirror([[-4, ey + 3, DARK], [-3, ey + 3, DARK], [-3, ey + 2, WHITE], [-2, ey + 2, WHITE], [-3, ey + 1, WHITE], [-2, ey + 1, DARK], [-3, ey, WHITE], [-2, ey, WHITE]]);
+      case 'fierce': return mirror([[-4, ey + 3, DARK], [-3, ey + 3, DARK], [-2, ey + 2, DARK], [-3, ey + 1, DARK], [-2, ey + 1, WHITE], [-3, ey, DARK], [-2, ey, DARK]]);
       case 'blink': return mirror([[-3, ey, DARK], [-2, ey, DARK]]);
       default: return mirror(eyeOpen(ey));
     }
@@ -245,13 +252,23 @@
       case 'cool': return [[-2, my, DARK], [-1, my, DARK], [0, my, DARK], [1, my + 1, DARK]];
       case 'wink': return [[-2, my, DARK], [-1, my, DARK], [0, my, DARK], [1, my + 1, DARK]];
       case 'sleepy': return [[0, my, DARK]];
+      case 'dizzy': return [[-2, my, DARK], [-1, my + 1, DARK], [0, my, DARK], [1, my + 1, DARK], [1, my, TONGUE]];
+      case 'panic': return [[-2, my + 1, DARK], [-1, my + 1, DARK], [0, my + 1, DARK], [1, my + 1, DARK], [-2, my, DARK], [-1, my, TONGUE], [0, my, TONGUE], [1, my, DARK]];
+      case 'fierce': return [[-2, my + 1, DARK], [-1, my + 1, DARK], [0, my + 1, DARK], [1, my + 1, DARK], [-2, my, WHITE], [-1, my, DARK], [0, my, DARK], [1, my, WHITE]];
       default: return [[-2, my, DARK], [-1, my, DARK], [0, my, DARK], [1, my, DARK]];
     }
   }
   function fxFor(e, _ey, my) {
-    return (e === 'happy' || e === 'wink')
-      ? mirror([[-4, my + 2, BLUSH], [-3, my + 2, BLUSH]])
-      : [];
+    if (e === 'happy' || e === 'wink') {
+      return mirror([[-4, my + 2, BLUSH], [-3, my + 2, BLUSH]]);
+    }
+    if (e === 'panic') {
+      return [[-4, my + 3, SHINE], [-4, my + 2, SHINE], [-3, my + 2, WHITE]];
+    }
+    if (e === 'fierce') {
+      return mirror([[-4, my + 2, HEAT], [-3, my + 2, HEAT]]);
+    }
+    return [];
   }
 
   function hash3(x, y, z) {
@@ -661,6 +678,159 @@
     return G;
   }
 
+  /* ---------- Shared Composable Rig Animation Engine ---------- */
+  const ANIM_KEYS = [
+    'sy', 'sz', 'lean', 'bodyY', 'bodyYaw', 'bodyRoll',
+    'headPitch', 'headYaw', 'headRoll',
+    'legSpread', 'legL_x', 'legR_x', 'legL_z', 'legR_z',
+    'armL_x', 'armR_x', 'armL_y', 'armR_y', 'armL_z', 'armR_z',
+  ];
+
+  function createRigAnim(seed) {
+    return {
+      sy: 1, sz: 1, lean: 0.08, bodyY: 0, bodyYaw: 0, bodyRoll: 0,
+      headPitch: 0, headYaw: 0, headRoll: 0,
+      legSpread: 0, legL_x: 0, legR_x: 0, legL_z: 0, legR_z: 0,
+      armL_x: 0, armR_x: 0, armL_y: 0, armR_y: 0, armL_z: 1.2, armR_z: 1.2,
+      walkPhase: 0,
+      ph: seed !== undefined ? seed : Math.random() * 6.283,
+      lookIn: 1.2 + Math.random() * 2.2,
+      lookTarget: 0,
+    };
+  }
+
+  function defaultPoseTarget() {
+    return {
+      sy: 1, sz: 1, lean: 0.08, bodyY: 0, bodyYaw: 0, bodyRoll: 0,
+      headPitch: 0, headYaw: 0, headRoll: 0,
+      legSpread: 0, legL_x: 0, legR_x: 0, legL_z: 0, legR_z: 0,
+      armL_x: 0, armR_x: 0, armL_y: 0, armR_y: 0, armL_z: 1.2, armR_z: 1.2,
+    };
+  }
+
+  function poseIdle(anim, out, t, dt, opts) {
+    const o = opts || {};
+    const breathAmp = o.breathAmp !== undefined ? o.breathAmp : 0.24;
+    const swayAmp = o.swayAmp !== undefined ? o.swayAmp : 0.045;
+    const armOut = o.armOut !== undefined ? o.armOut : 1.15;
+    const lookAmp = o.lookAmp !== undefined ? o.lookAmp : 0.36;
+    anim.lookIn -= dt;
+    if (anim.lookIn <= 0) {
+      anim.lookIn = 1.4 + Math.random() * 2.2;
+      anim.lookTarget = (Math.random() < 0.35 ? 0 : (Math.random() * 2 - 1) * lookAmp);
+    }
+    const ph = anim.ph;
+    out.bodyY = (o.baseY || 0.22) + Math.sin(t * 3.4 + ph) * breathAmp;
+    out.bodyRoll = Math.sin(t * 1.8 + ph) * swayAmp;
+    out.bodyYaw = Math.sin(t * 1.3 + ph) * swayAmp * 0.8;
+    out.armL_z = armOut + Math.sin(t * 2.6 + ph) * 0.08;
+    out.armR_z = out.armL_z;
+    out.headYaw = anim.lookTarget;
+    out.headPitch = Math.sin(t * 2.2 + ph) * 0.04;
+    return out;
+  }
+
+  function poseRun(anim, out, t, dt, opts) {
+    const o = opts || {};
+    const spd = o.spd || 0;
+    const maxSpd = o.maxSpd || 54;
+    const spN = Math.max(0, Math.min(1.25, spd / maxSpd));
+    anim.walkPhase += dt * ((o.strideBase || 5.5) + spd * (o.strideScale || 0.22));
+    const sn = Math.sin(anim.walkPhase);
+    const ab = Math.abs(sn);
+    const legAmp = (o.legAmp !== undefined ? o.legAmp : 1.1) * (0.35 + 0.65 * Math.min(1, spN * 1.2));
+    const armAmp = (o.armAmp !== undefined ? o.armAmp : 0.85) * (0.35 + 0.65 * Math.min(1, spN * 1.2));
+    const armBase = o.armBase !== undefined ? o.armBase : (-0.55 - 0.55 * spN);
+    const twistAmp = o.twistAmp !== undefined ? o.twistAmp : 0.16;
+    out.sy = 0.94 - 0.04 * spN;
+    out.sz = 1.04 + 0.08 * spN;
+    out.lean = (o.leanBase !== undefined ? o.leanBase : 0.25) + (o.leanGain !== undefined ? o.leanGain : 0.45) * spN;
+    out.legL_x = sn * legAmp;
+    out.legR_x = -sn * legAmp;
+    out.armL_x = armBase - sn * armAmp;
+    out.armR_x = armBase + sn * armAmp;
+    out.armL_z = o.armOut !== undefined ? o.armOut : 0.42;
+    out.armR_z = out.armL_z;
+    out.bodyYaw = -sn * twistAmp;
+    out.bodyRoll = sn * 0.07;
+    out.bodyY = ab * (o.bounceAmp !== undefined ? o.bounceAmp : 1.7);
+    out.headYaw = sn * twistAmp * 0.55;
+    out.headRoll = -sn * 0.065;
+    return out;
+  }
+
+  function poseStun(anim, out, t) {
+    const ph = anim.ph;
+    out.sy = 0.9 + Math.sin(t * 14 + ph) * 0.08;
+    out.sz = 1.08 - Math.sin(t * 14 + ph) * 0.06;
+    out.lean = Math.sin(t * 7 + ph) * 0.28;
+    out.bodyRoll = Math.sin(t * 8 + ph) * 0.18;
+    out.bodyYaw = Math.cos(t * 6 + ph) * 0.22;
+    out.armL_z = 1.5 + Math.sin(t * 11 + ph) * 0.65;
+    out.armR_z = 1.5 - Math.sin(t * 11 + ph) * 0.65;
+    out.armL_x = Math.sin(t * 8 + ph) * 0.95;
+    out.armR_x = -Math.sin(t * 8 + ph) * 0.95;
+    out.legL_x = Math.sin(t * 9 + ph) * 0.6;
+    out.legR_x = -Math.sin(t * 9 + ph) * 0.6;
+    out.headRoll = Math.sin(t * 9.5 + ph) * 0.32;
+    out.headYaw = Math.cos(t * 7.5 + ph) * 0.34;
+    out.headPitch = Math.sin(t * 5.5 + ph) * 0.16;
+    return out;
+  }
+
+  function poseWin(anim, out, t) {
+    const ph = anim.ph;
+    out.armL_z = 2.55 + Math.sin(t * 9 + ph) * 0.32;
+    out.armR_z = 2.55 - Math.sin(t * 9 + ph) * 0.32;
+    out.armL_x = -0.35 + Math.sin(t * 7) * 0.28;
+    out.armR_x = -0.35 - Math.sin(t * 7) * 0.28;
+    out.bodyY = 0.9 + Math.abs(Math.sin(t * 5.5)) * 0.55;
+    out.bodyYaw = Math.sin(t * 4.5) * 0.22;
+    out.legL_x = Math.sin(t * 8) * 0.45;
+    out.legR_x = -Math.sin(t * 8) * 0.45;
+    out.headRoll = Math.sin(t * 6) * 0.14;
+    out.headPitch = -0.08 + Math.sin(t * 11) * 0.08;
+    return out;
+  }
+
+  function stepRigAnim(anim, g, target, dt, rate) {
+    const k = 1 - Math.exp(-(rate || 18) * dt);
+    for (let i = 0; i < ANIM_KEYS.length; i++) {
+      const key = ANIM_KEYS[i];
+      anim[key] += (target[key] - anim[key]) * k;
+    }
+    if (g.body.rotation.order !== 'YXZ') g.body.rotation.order = 'YXZ';
+    if (g.head.rotation.order !== 'YXZ') g.head.rotation.order = 'YXZ';
+
+    const spread = anim.legSpread;
+    g.legL.rotation.x = anim.legL_x;
+    g.legR.rotation.x = anim.legR_x;
+    g.legL.rotation.z = -spread + anim.legL_z;
+    g.legR.rotation.z = spread + anim.legR_z;
+    if (g.legL.userData && g.legL.userData.base) {
+      g.legL.position.x = g.legL.userData.base.x - spread * 1.4;
+      g.legR.position.x = g.legR.userData.base.x + spread * 1.4;
+    }
+
+    g.armL.rotation.x = anim.armL_x;
+    g.armR.rotation.x = anim.armR_x;
+    g.armL.rotation.y = anim.armL_y;
+    g.armR.rotation.y = anim.armR_y;
+    g.armL.rotation.z = -anim.armL_z;
+    g.armR.rotation.z = anim.armR_z;
+
+    g.body.rotation.x = anim.lean;
+    g.body.rotation.y = anim.bodyYaw;
+    g.body.rotation.z = anim.bodyRoll;
+    if (g.body.userData && g.body.userData.base) {
+      g.body.position.y = g.body.userData.base.y + anim.bodyY;
+    }
+
+    g.head.rotation.x = anim.headPitch;
+    g.head.rotation.y = anim.headYaw;
+    g.head.rotation.z = anim.headRoll;
+  }
+
   global.VoxelShared = {
     DARK,
     WHITE,
@@ -694,5 +864,12 @@
     createRenderer,
     createLoop,
     buildGeo,
+    createRigAnim,
+    defaultPoseTarget,
+    poseIdle,
+    poseRun,
+    poseStun,
+    poseWin,
+    stepRigAnim,
   };
 })(window);

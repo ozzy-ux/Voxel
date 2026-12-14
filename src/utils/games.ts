@@ -171,6 +171,20 @@ export const PARTY_GAMES: readonly PartyGame[] = [
     touchControlsHint1P: 'Tap anywhere to jump',
     touchControlsHint2P: 'P1: Tap left side · P2: Tap right side',
   },
+  {
+    id: 'hex-drop',
+    name: 'Hex Drop',
+    tagline: 'Outlast Crumbling Hex Tiles',
+    goal: 'Keep moving as tiles crumble beneath your feet. Leap gaps and be the last one up.',
+    gameUrl: publicUrl('games/hex-drop.html'),
+    thumbnailUrl: publicUrl('assets/games/hex-drop.webp'),
+    accentBg: '#0369A1',
+    primaryColor: '#22D3EE',
+    controlsHint1P: 'WASD / Arrows & Space to jump',
+    controlsHint2P: 'P1: WASD + Space · P2: Arrows + Enter',
+    touchControlsHint1P: 'Drag to move · Release finger to jump',
+    touchControlsHint2P: 'P1: Left drag + release · P2: Right drag + release',
+  },
 ];
 
 export function pickRandomGameIndex(

@@ -41,7 +41,7 @@ if(window.PartyBridge&&PartyBridge.inHub){
 }
 
 /* ---------- Web Audio & Haptics ---------- */
-const VS=window.VoxelShared,{DARK,PIVOT,PARENT,ANIMALS,EXPRS,BLINKS:BLINKABLE,eyesFor:eyeCells,mouthFor:mouthCells,fxFor:fxCells,buildRig,hash3}=VS;
+const VS=window.VoxelShared,{DARK,PIVOT,PARENT,ANIMALS,EXPRS,BLINKS:BLINKABLE,eyesFor:eyeCells,mouthFor:mouthCells,fxFor:fxCells,buildRig,hash3,createRigAnim,defaultPoseTarget,poseIdle,poseRun,poseStun,poseWin,stepRigAnim}=VS;
 const audio=VS.createAudio({muteBtn:muEl});
 const wakeAudio=audio.wake,setMuted=audio.setMuted,vib=audio.vib,tone=audio.tone,noiseSweep=audio.noise;
 const sfx={
@@ -78,7 +78,7 @@ function buildVoxelMesh(map,piv,seed){
     m.setColorAt(i,_C);
   });
   m.instanceColor.needsUpdate=true;
-  m.computeBoundingSphere();
+  m.frustumCulled=false;
   return m;
 }
 function buildFaceMesh(cells,zFront){
@@ -93,7 +93,7 @@ function buildFaceMesh(cells,zFront){
   });
   m.instanceColor.needsUpdate=true;
   m.visible=false;
-  m.computeBoundingSphere();
+  m.frustumCulled=false;
   return m;
 }
 function setExpr(f,ex){
@@ -429,16 +429,18 @@ class IceSumoGame{
     const aim=persona==='bruiser'?0.36:persona==='trickster'?0.28:0.32;
     const rt=persona==='trickster'?0.08:persona==='bruiser'?0.12:0.14;
     const dk=persona==='trickster'?0.85:persona==='guardian'?0.58:0.42;
+    const ph=Math.random()*6;
     return{
       k,name:spec.name,idle:spec.expr||'neutral',col,hex:'#'+col.toString(16).padStart(6,'0'),
       root,g,eyes,mouth,fx,stars,ar,sh,ring,chargeRing,warnRing,tag,
       expr:null,blinking:0,blinkIn:2,bl:0,score:0,knockouts:0,lastHitBy:-1,lastHitAt:0,
       ai:!isH,humanIdx:isH?k:-1,hubId:this.hubIds[k],persona,
       aim:aim+Math.random()*0.1,rt:rt+Math.random()*0.08,sp:SPIN_SPD*(0.94+Math.random()*0.18),
-      ph:Math.random()*6,tr:4.5+Math.random()*2,dd:0,dk,ap:null,off:0,
-      c:{sy:1,sz:1,lean:0.08,ax:0,as:0,az:1.2,lg:0,by:0,rw:0},
+      ph,tr:4.5+Math.random()*2,dd:0,dk,ap:null,off:0,
+      anim:createRigAnim(ph),tgt:defaultPoseTarget(),
       x:0,z:0,vx:0,vz:0,y:0,vy:0,h:0,sd:1,st:'spin',t:0,alive:true,q:0,qv:0,
-      cool:0.3,react:0.2,tm:0,puff:0,buf:0,str:0,sw:0,brk:0,plan:0,rp:0,powerT:0,finisher:false,targetK:-1
+      cool:0.3,react:0.2,tm:0,puff:0,buf:0,str:0,sw:0,brk:0,plan:0,powerT:0,finisher:false,targetK:-1,
+      skidT:0,shoveT:0,shikoT:0,shiverT:0,shiverIn:2.2+Math.random()*3.5,winT:0,winStep:0
     };
   }
   pickFighters(){
@@ -458,8 +460,10 @@ class IceSumoGame{
       x:Math.sin(ang)*26,z:Math.cos(ang)*26,vx:0,vz:0,y:0,vy:0,
       h:Math.atan2(-Math.sin(ang),-Math.cos(ang))+(Math.random()-0.5)*0.65,
       sd:Math.random()<0.5?1:-1,st:'spin',t:0,alive:true,q:0,qv:0,cool,
-      react:0.15+(f.ai?f.k*0.12:0),tm:0,puff:0,buf:0,str:0,sw:0,brk:0,dd:0,ap:null,powerT:0,finisher:false,targetK:-1,lastHitBy:-1,lastHitAt:0
+      react:0.15+(f.ai?f.k*0.12:0),tm:0,puff:0,buf:0,str:0,sw:0,brk:0,dd:0,ap:null,powerT:0,finisher:false,targetK:-1,lastHitBy:-1,lastHitAt:0,
+      skidT:0,shoveT:0,shikoT:0,shiverT:0,shiverIn:1.8+Math.random()*3,winT:0,winStep:0
     });
+    f.anim.walkPhase=0;
     f.root.visible=true;f.root.rotation.set(0,0,0);
     if(f.expr!==f.idle)setExpr(f,f.idle);
   }
@@ -608,9 +612,14 @@ class IceSumoGame{
   stepFighter(f,dt,canPlay){
     const stk=f.ai?null:(this.ctrl?this.ctrl.getStick(f.humanIdx):{m:0,a:0});
     let drag=1.65;if(f.buf>0)f.buf-=dt;if(f.powerT>0)f.powerT=Math.max(0,f.powerT-dt);
+    if(f.skidT>0)f.skidT=Math.max(0,f.skidT-dt);
+    if(f.shoveT>0)f.shoveT=Math.max(0,f.shoveT-dt);
+    if(f.shikoT>0)f.shikoT=Math.max(0,f.shikoT-dt);
+    if(f.shiverT>0)f.shiverT=Math.max(0,f.shiverT-dt);
     const maxS=MAX_SPD*(f.powerT>0?1.12:f.ai&&f.persona==='bruiser'?1.05:1);
     if(f.st==='spin'){
       drag=f.brk>0?(f.brk-=dt,3.2):1.25;f.cool-=dt;
+      f.shiverIn-=dt;if(f.shiverIn<=0){f.shiverT=0.34;f.shiverIn=2.6+Math.random()*3.8;}
       if(f.ai){if(canPlay){this.aiDodge(f,dt);this.aiThink(f,dt);}}
       else if(canPlay&&stk.m>0.16){f.st='run';f.t=0.1;f.puff=0;sfx.run();}
     }else if(f.st==='wind'){
@@ -623,6 +632,8 @@ class IceSumoGame{
           if(tgt&&tgt.alive&&tgt.st!=='fall'){
             const da=normA(Math.atan2(tgt.x-f.x,tgt.z-f.z)-f.h),mxTurn=2.3*dt;
             f.h+=Math.max(-mxTurn,Math.min(mxTurn,da));
+            const spd=Math.hypot(f.vx,f.vz);
+            if(spd>22&&Math.abs(da)>1.05)f.skidT=0.14;
           }
         }
         if(Math.hypot(f.vx,f.vz)<maxS){f.vx+=Math.sin(f.h)*165*dt;f.vz+=Math.cos(f.h)*165*dt;}
@@ -631,7 +642,7 @@ class IceSumoGame{
         const align=spd>4?(f.vx*sx+f.vz*cz)/spd:1,boost=align<0.1?0.78:1;
         f.vx+=sx*ACCEL*stk.m*boost*dt;f.vz+=cz*ACCEL*stk.m*boost*dt;
         const nSpd=Math.hypot(f.vx,f.vz);if(nSpd>maxS){f.vx*=maxS/nSpd;f.vz*=maxS/nSpd;}
-        if(spd>24&&align<0.25&&Math.random()<dt*24)this.burst(f.x,0.4,f.z,2,0xE8F8FF,14,9);
+        if(spd>20&&align<0.28){f.skidT=0.14;if(Math.random()<dt*24)this.burst(f.x,0.4,f.z,2,0xE8F8FF,14,9);}
         f.h+=normA(stk.a-f.h)*Math.min(1,dt*8.5);f.t=0.1;
       }
       drag=1.35;f.t-=dt;f.puff-=dt;
@@ -651,10 +662,10 @@ class IceSumoGame{
       drag=0.85;f.t-=dt;f.h+=f.sd*4.2*dt;if(Math.random()<dt*22)this.burst(f.x,0.4,f.z,1,0xFFFFFF,12,8);
       if(f.t<=0){f.st='spin';f.cool=0.22;}
     }else if(f.st==='win'){
-      drag=3;f.h+=normA(-f.h)*Math.min(1,dt*8);
+      drag=3;f.winT+=dt;f.h+=normA(-f.h)*Math.min(1,dt*8);
     }else if(f.st==='fall'){
       f.t-=dt;
-      if(f.t>0){const d=Math.exp(-7*dt);f.vx*=d;f.vz*=d;}
+      if(f.t>0){const d=Math.exp(-8*dt);f.vx*=d;f.vz*=d;}
       else{
         f.vy-=190*dt;f.y+=f.vy*dt;f.tm+=dt*7;
         if(f.y<-7){
@@ -670,13 +681,13 @@ class IceSumoGame{
     const damp=Math.exp(-drag*dt);f.vx*=damp;f.vz*=damp;f.x+=f.vx*dt;f.z+=f.vz*dt;
     if(canPlay&&this.pickupActive&&Math.hypot(f.x-this.pickupX,f.z-this.pickupZ)<7.664){
       this.pickupActive=false;this.pickupMesh.visible=false;this.pickupTimer=8.5+Math.random()*3;
-      f.powerT=4.8;f.q=0.85;sfx.powerup();vib([15,30,20]);
+      f.powerT=4.8;f.shikoT=0.42;f.q=-0.35;sfx.powerup();vib([15,30,20]);
       this.burst(f.x,6,f.z,18,0xFFD23F,28,26);this.popup('MEGA!',f.x,18,f.z,'#FFB800');
     }
     const rad=Math.hypot(f.x,f.z);
     if(rad>this.ER+1.5&&f.st!=='win'){
       if(this.elimOrder.indexOf(f.hubId)<0)this.elimOrder.push(f.hubId);
-      f.st='fall';f.targetK=-1;sfx.whee();f.t=0.28;f.vy=0;f.vx+=f.x/rad*14;f.vz+=f.z/rad*14;this.emitHud();
+      f.st='fall';f.targetK=-1;sfx.whee();f.t=0.34;f.vy=0;f.vx+=f.x/rad*12;f.vz+=f.z/rad*12;this.emitHud();
     }
   }
   chargeStrength(f){
@@ -695,6 +706,8 @@ class IceSumoGame{
       this.burst(mx,9,mz,22,0xFFE466,42,32);this.popup('CLASH!',mx,18,mz,'#FFB800');
       return;
     }
+    if(ca>0.22&&da>0.25){a.shoveT=0.24;a.q=-0.28;a.qv=0;}
+    if(cb>0.22&&db>0.25){b.shoveT=0.24;b.q=-0.28;b.qv=0;}
     let big=false;
     [[a,-nx,-nz,cb,da],[b,nx,nz,ca,db]].forEach(([f,dx,dz,otherC,align])=>{
       const mult=align<0.2?1.28:1;
@@ -733,34 +746,165 @@ class IceSumoGame{
     }
   }
   pose(f,dt,t){
-    const c=f.c,g=f.g,tgt={sy:1,sz:1,lean:0.08,ax:0,as:0,az:1.2,lg:0,by:0,rw:0};
-    let ex=f.idle,tiltZ=0;const spd=Math.hypot(f.vx,f.vz),spN=Math.min(spd/MAX_SPD,1);
-    switch(f.st){
-      case 'spin':tgt.az=1.2+Math.sin(t*3+f.ph)*0.08;tgt.by=0.25+Math.sin(t*4+f.ph)*0.25;break;
-      case 'wind':{const p=1-Math.max(f.t,0)/WIND_T;tgt.sy=1-0.32*p;tgt.sz=1+0.12*p;tgt.lean=-0.65*p;tgt.ax=1.9*p;tgt.az=0.25;tgt.lg=-0.2*p;ex='angry';tiltZ=Math.sin(t*45)*0.05*p;break;}
-      case 'run':f.rp=(f.rp||0)+dt*(6+spd*0.22);tgt.sy=0.94;tgt.sz=1.04+0.08*spN;tgt.lean=0.25+0.48*spN;tgt.ax=-0.6-0.65*spN;tgt.az=0.35;tgt.rw=1;ex=spd>=SLIDE_TH?'angry':f.idle;break;
-      case 'rec':tgt.lean=0.35;tgt.sy=0.92;tgt.sz=1.05;tgt.ax=-0.6;tgt.az=0.5;tgt.lg=-0.5;break;
-      case 'stun':tgt.az=1.4+Math.sin(t*10)*0.8;tgt.ax=Math.sin(t*7)*0.9;tgt.lean=Math.sin(t*6)*0.3;tgt.lg=Math.sin(t*9)*0.65;tiltZ=Math.sin(t*8)*0.3;ex='surprised';break;
-      case 'fall':tgt.az=2.7+Math.sin(t*22)*0.4;tgt.ax=Math.sin(t*22)*0.5;tgt.lg=Math.sin(t*24)*1.1;ex='surprised';break;
-      case 'slide':tgt.az=1.9+Math.sin(t*12)*0.7;tgt.ax=Math.sin(t*9);tgt.lean=-0.35;tgt.lg=Math.sin(t*14)*0.8;ex='surprised';break;
-      case 'win':tgt.az=2.6+Math.sin(t*7)*0.3;tgt.by=1;tgt.lg=Math.sin(t*8)*0.5;ex='happy';break;
+    const c=f.anim,g=f.g,tgt=f.tgt;
+    tgt.sy=1;tgt.sz=1;tgt.lean=0.08;tgt.bodyY=0;tgt.bodyYaw=0;tgt.bodyRoll=0;
+    tgt.headPitch=0;tgt.headYaw=0;tgt.headRoll=0;
+    tgt.legSpread=0;tgt.legL_x=0;tgt.legR_x=0;tgt.legL_z=0;tgt.legR_z=0;
+    tgt.armL_x=0;tgt.armR_x=0;tgt.armL_y=0;tgt.armR_y=0;tgt.armL_z=1.2;tgt.armR_z=1.2;
+
+    let ex=f.idle,rate=18,winY=0;
+    const rad=Math.hypot(f.x,f.z),spd=Math.hypot(f.vx,f.vz),spN=Math.min(spd/MAX_SPD,1);
+    const radVel=rad>0.1?(f.vx*f.x+f.vz*f.z)/rad:0;
+    const edgeNear=f.alive&&f.st!=='fall'&&rad>this.ER-8.5;
+    const edgePanic=edgeNear&&f.st!=='win'&&f.st!=='stun'&&f.st!=='slide'&&(radVel>-10||rad>this.ER-4.5);
+
+    let rivalYaw=0;
+    let minD=1e9;
+    for(const o of this.fighters){
+      if(o===f||!o.alive||o.st==='fall')continue;
+      const d=Math.hypot(o.x-f.x,o.z-f.z);
+      if(d<minD){minD=d;rivalYaw=normA(Math.atan2(o.x-f.x,o.z-f.z)-f.h);}
     }
+    const clampedRivalYaw=Math.max(-0.75,Math.min(0.75,rivalYaw));
+
+    switch(f.st){
+      case 'spin':{
+        poseIdle(c,tgt,t,dt,{baseY:-0.35,breathAmp:0.22,armOut:0.95,lookAmp:0.34});
+        tgt.legSpread=0.16;tgt.lean=0.14;tgt.sy=0.96;tgt.sz=1.05;
+        tgt.armL_x=-0.45;tgt.armR_x=-0.45;
+        if(this.mode==='play'&&minD<42)tgt.headYaw=clampedRivalYaw;
+        if(f.shiverT>0){
+          const sh=Math.sin(t*58)*(f.shiverT/0.34);
+          tgt.headRoll+=sh*0.16;tgt.bodyRoll+=sh*0.08;
+          tgt.armL_z-=0.32;tgt.armR_z-=0.32;tgt.armL_x=-0.7;tgt.armR_x=-0.7;
+        }
+        ex=f.powerT>0?'fierce':f.idle;
+        break;
+      }
+      case 'wind':{
+        const p=1-Math.max(f.t,0)/WIND_T;
+        tgt.sy=1-0.32*p;tgt.sz=1+0.15*p;tgt.lean=-0.52*p;tgt.bodyY=-0.85*p;
+        tgt.legSpread=0.24*p;tgt.legL_x=-0.35*p;
+        tgt.armL_x=1.65*p;tgt.armR_x=1.65*p;tgt.armL_z=0.55;tgt.armR_z=0.55;
+        tgt.headRoll=Math.sin(t*45)*0.06*p;tgt.headPitch=0.12*p;
+        ex='fierce';
+        break;
+      }
+      case 'run':{
+        if(f.skidT>0){
+          tgt.sy=0.88;tgt.sz=1.08;tgt.lean=-0.42;tgt.bodyY=-0.5;
+          tgt.legSpread=0.28;tgt.legL_x=-0.48;tgt.legR_x=-0.42;
+          tgt.armL_z=1.55;tgt.armR_z=1.55;tgt.armL_x=0.35;tgt.armR_x=0.35;
+          if(spd>4)tgt.bodyYaw=Math.max(-0.55,Math.min(0.55,normA(Math.atan2(f.vx,f.vz)-f.h)*0.35));
+          tgt.headPitch=-0.1;ex=f.powerT>0?'fierce':'surprised';rate=22;
+        }else{
+          poseRun(c,tgt,t,dt,{spd,maxSpd:MAX_SPD,strideBase:6,strideScale:0.22,legAmp:1.05,armAmp:0.8,bounceAmp:1.65});
+          if(spd>=SLIDE_TH||f.powerT>0){
+            const sn=Math.sin(c.walkPhase);
+            tgt.legSpread=0.18;tgt.lean=0.45+0.35*spN;
+            tgt.armL_x=-0.85-0.35*spN-sn*0.22;tgt.armR_x=-0.85-0.35*spN+sn*0.22;
+            tgt.armL_z=0.65;tgt.armR_z=0.65;tgt.armL_y=0.25;tgt.armR_y=-0.25;
+            tgt.headPitch=0.12;tgt.headYaw=clampedRivalYaw*0.45;
+            ex='fierce';
+          }else{
+            tgt.headYaw+=clampedRivalYaw*0.25;
+            ex=f.idle;
+          }
+        }
+        break;
+      }
+      case 'rec':{
+        tgt.lean=0.35;tgt.sy=0.92;tgt.sz=1.05;tgt.armL_x=-0.6;tgt.armR_x=-0.6;
+        tgt.armL_z=0.5;tgt.armR_z=0.5;tgt.legL_x=-0.5;tgt.legR_x=0.5;
+        break;
+      }
+      case 'stun':{
+        poseStun(c,tgt,t);
+        tgt.legSpread=0.14;ex='dizzy';
+        break;
+      }
+      case 'slide':{
+        tgt.sy=0.92;tgt.sz=1.06;tgt.lean=-0.68;tgt.bodyY=-0.35;tgt.legSpread=0.2;
+        tgt.legL_x=-1.15+Math.sin(t*20)*0.25;tgt.legR_x=0.35-Math.sin(t*20)*0.25;
+        tgt.armL_z=1.9+Math.sin(t*22)*0.6;tgt.armR_z=1.9-Math.sin(t*22)*0.6;
+        tgt.armL_x=Math.sin(t*18)*0.85;tgt.armR_x=-Math.sin(t*18)*0.85;
+        tgt.headPitch=-0.26;tgt.headRoll=Math.sin(t*16)*0.25;
+        ex='panic';rate=22;
+        break;
+      }
+      case 'fall':{
+        if(f.t>0){
+          tgt.sy=1.06;tgt.sz=0.94;tgt.lean=-0.1;
+          tgt.armL_z=2.65;tgt.armR_z=2.65;tgt.armL_x=-0.2;tgt.armR_x=-0.2;
+          tgt.legL_x=Math.sin(t*38)*1.15;tgt.legR_x=-Math.sin(t*38)*1.15;
+          tgt.headYaw=Math.max(-1.45,Math.min(1.45,normA(-f.h)));
+          tgt.headPitch=0.16;tgt.headRoll=Math.sin(t*28)*0.1;
+          rate=26;
+        }else{
+          tgt.armL_z=2.7+Math.sin(t*24)*0.4;tgt.armR_z=2.7-Math.sin(t*24)*0.4;
+          tgt.armL_x=Math.sin(t*22)*0.6;tgt.armR_x=-Math.sin(t*22)*0.6;
+          tgt.legL_x=Math.sin(t*26)*1.1;tgt.legR_x=-Math.sin(t*26)*1.1;
+          rate=22;
+        }
+        ex='panic';
+        break;
+      }
+      case 'win':{
+        if(f.winT<0.85){
+          tgt.legSpread=0.22;tgt.lean=0.12;tgt.sy=0.94;tgt.sz=1.06;
+          if(f.winT<0.42){
+            const s=Math.sin((f.winT/0.42)*Math.PI);
+            tgt.legL_z=-0.85*s;tgt.legL_x=-0.35*s;tgt.bodyRoll=0.26*s;
+            tgt.armL_z=0.9+1.65*s;tgt.armR_z=0.9;tgt.bodyY=0.35*s;
+            if(f.winStep===0&&f.winT>=0.38){f.winStep=1;f.q=0.45;this.burst(f.x-2,0.5,f.z,8,0xFFFFFF,16,12);}
+          }else{
+            const s=Math.sin(((f.winT-0.42)/0.43)*Math.PI);
+            tgt.legR_z=0.85*s;tgt.legR_x=-0.35*s;tgt.bodyRoll=-0.26*s;
+            tgt.armR_z=0.9+1.65*s;tgt.armL_z=0.9;tgt.bodyY=0.35*s;
+            if(f.winStep===1&&f.winT>=0.81){f.winStep=2;f.q=0.45;this.burst(f.x+2,0.5,f.z,8,0xFFFFFF,16,12);}
+          }
+          ex='fierce';rate=22;
+        }else{
+          poseWin(c,tgt,t);
+          tgt.legSpread=0.16;winY=Math.abs(Math.sin((f.winT-0.85)*5.8))*5;
+          ex='happy';
+        }
+        break;
+      }
+    }
+
+    if(f.shoveT>0&&f.st!=='stun'&&f.st!=='fall'){
+      const p=Math.sin((f.shoveT/0.24)*Math.PI);
+      tgt.lean+=0.32*p;tgt.armL_x=-1.65*p;tgt.armR_x=-1.65*p;
+      tgt.armL_z=0.45;tgt.armR_z=0.45;tgt.armL_y=0.3*p;tgt.armR_y=-0.3*p;
+      ex='fierce';rate=26;
+    }
+    if(f.shikoT>0&&f.st!=='stun'&&f.st!=='fall'){
+      const p=Math.sin((f.shikoT/0.42)*Math.PI);
+      tgt.legL_z-=0.7*p;tgt.bodyY+=0.6*p;tgt.armL_z=2.1;tgt.armR_z=2.1;
+      ex='fierce';rate=22;
+    }
+    if(edgePanic){
+      tgt.armL_z=1.95+Math.sin(t*24)*0.55;tgt.armR_z=1.95-Math.sin(t*24)*0.55;
+      tgt.armL_x=Math.sin(t*20)*0.65;tgt.armR_x=-Math.sin(t*20)*0.65;
+      tgt.legSpread=Math.max(tgt.legSpread,0.22);
+      tgt.headPitch=0.48;
+      if(f.shoveT<=0)ex='panic';
+    }
+    if(f.powerT>0){
+      tgt.sz+=0.12;tgt.legSpread=Math.max(tgt.legSpread,0.2);
+    }
+
     if(f.expr!==ex)setExpr(f,ex);
-    const k=1-Math.exp(-18*dt);
-    Object.keys(tgt).forEach(key=>{c[key]+=(tgt[key]-c[key])*k;});
+    stepRigAnim(c,g,tgt,dt,rate);
+
     f.qv+=(-140*f.q-10*f.qv)*dt;f.q+=f.qv*dt;
     f.blinkIn-=dt;if(f.blinkIn<0){f.blinkIn=2+Math.random()*3;f.bl=0.12;}f.bl-=dt;
     const isBlink=f.bl>0&&f.expr===f.idle&&Boolean(BLINKABLE[f.expr]);
     f.eyes.blink.visible=isBlink;if(BLINKABLE[f.expr])f.eyes[f.expr].visible=!isBlink;
-    const rw=c.rw||0,sn=Math.sin(f.rp||0),ab=Math.abs(sn);
-    g.legL.rotation.x=c.lg+rw*sn*1.15;g.legR.rotation.x=-c.lg-rw*sn*1.15;
-    const armSw=c.as-rw*sn*0.85;
-    g.armL.rotation.x=c.ax+armSw;g.armR.rotation.x=c.ax-armSw;
-    g.armL.rotation.z=-c.az;g.armR.rotation.z=c.az;
-    g.body.rotation.x=c.lean;g.body.position.y=g.body.userData.base.y+c.by+rw*ab*1.9;
-    g.body.rotation.z=rw*sn*0.07;g.head.rotation.z=tiltZ-rw*sn*0.07;
+
     const mega=f.powerT>0?1.24+Math.sin(t*14)*0.04:1,sc=SCALE*mega,r=f.root;
-    r.position.set(f.x,f.st==='win'?Math.abs(Math.sin(t*5.5))*5:f.y,f.z);
+    r.position.set(f.x,f.st==='win'?winY:f.y,f.z);
     r.rotation.y=f.h;r.rotation.x=f.st==='fall'&&f.t<=0?f.tm:0;r.rotation.z=f.st==='fall'&&f.t<=0?f.tm*0.5:0;
     r.scale.set(sc*(1/Math.sqrt(c.sy*c.sz))*(1+0.3*f.q),sc*c.sy*(1-0.5*f.q),sc*c.sz*(1+0.3*f.q));
     f.stars.visible=f.st==='stun';
@@ -768,8 +912,8 @@ class IceSumoGame{
     f.ar.visible=f.alive&&(f.st==='spin'||f.st==='wind');
     f.ar.position.x=f.x;f.ar.position.z=f.z;f.ar.rotation.y=f.h;
     f.ar.scale.setScalar(sc*(f.st==='wind'?1.15+Math.sin(t*32)*0.08:1));
-    const hVal=f.st==='win'?Math.abs(Math.sin(t*5.5))*5:Math.max(f.y,0);
-    const shSc=Math.min(1,(this.ER-Math.hypot(f.x,f.z))/(COL_R*1.05))*(1/(1+hVal*0.07))*(1-c.by*0.03);
+    const hVal=f.st==='win'?winY:Math.max(f.y,0);
+    const shSc=Math.min(1,(this.ER-rad)/(COL_R*1.05))*(1/(1+hVal*0.07))*(1-c.bodyY*0.03);
     f.sh.visible=f.alive&&f.st!=='fall'&&shSc>0.05;f.sh.position.set(f.x,0.06,f.z);f.sh.scale.setScalar(Math.max(shSc,0.01));
     if(f.ring){f.ring.visible=f.alive&&f.st!=='fall';f.ring.position.set(f.x,0.1,f.z);f.ring.scale.setScalar(mega);}
     if(f.chargeRing){
@@ -778,7 +922,6 @@ class IceSumoGame{
       f.chargeRing.position.set(f.x,0.12,f.z);f.chargeRing.scale.setScalar(mega*(0.95+ch*0.25));
       f.chargeRing.material.opacity=Math.min(0.85,ch*0.85);
     }
-    const edgeNear=f.alive&&f.st!=='fall'&&Math.hypot(f.x,f.z)>this.ER-8.5;
     f.warnRing.visible=edgeNear;
     if(edgeNear){f.warnRing.position.set(f.x,0.14,f.z);f.warnRing.material.opacity=0.4+Math.abs(Math.sin(t*10))*0.45;}
     if(!f.ai){
@@ -790,7 +933,7 @@ class IceSumoGame{
   endRound(w){
     this.mode='end';this.endT=2.1;this.winner=w||null;this.roundsPlayed++;
     if(w){
-      sfx.win();w.score++;w.vx=w.vz=0;w.st='win';
+      sfx.win();w.score++;w.vx=w.vz=0;w.st='win';w.winT=0;w.winStep=0;
       this.burst(w.x,12,w.z,36,0xFFD23F,38,40);this.burst(w.x,12,w.z,28,0xFF6B5A,38,40);
       this.banner(w.ai?`${w.name} wins!`:(this.humanCount===2?`${w.k===0?'P1':'P2'} wins!`:'You win!'),2.1);
     }else this.banner('Draw!',2.1);

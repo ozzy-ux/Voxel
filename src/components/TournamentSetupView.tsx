@@ -313,11 +313,11 @@ export function TournamentSetupView({
             </div>
           </div>
 
-          {/* 10-Game Poster Grid (5x2) */}
+          {/* 11-Game Poster Grid */}
           <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-2 pt-1">
             <div
               className={[
-                'grid grid-cols-5 auto-rows-max',
+                'grid grid-cols-6 auto-rows-max',
                 isCompact ? 'gap-2' : 'gap-3 sm:gap-4',
               ].join(' ')}
             >
@@ -414,7 +414,7 @@ export function TournamentSetupView({
             <span>
               {step === 'players' && 'Choose Solo or 2-Player Tournament'}
               {step === 'count' && 'Pick 3 or 5 games for your Tournament cup'}
-              {step === 'lineup' && `Pick ${gameCount} games from the 10-game roster to unlock Start`}
+              {step === 'lineup' && `Pick ${gameCount} games from the ${PARTY_GAMES.length}-game roster to unlock Start`}
             </span>
           </p>
         </footer>
