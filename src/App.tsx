@@ -39,6 +39,7 @@ import {
 import { preloadHubAssets } from './utils/preloadAssets';
 import { soundEngine } from './utils/sound';
 import {
+  buildTournamentCast,
   createTournamentSeries,
   recordTournamentMatchResult,
   type TournamentSeriesState,
@@ -275,11 +276,12 @@ export default function App() {
     (players: PlayerCount, count: TournamentGameCount, selectedIds: string[]) => {
       soundEngine.playStart();
       handleAutoFullscreen();
-      setTournamentSeries(createTournamentSeries(players, count, selectedIds));
+      const cast = buildTournamentCast(players, characterSelection);
+      setTournamentSeries(createTournamentSeries(players, count, selectedIds, cast));
       setTournamentRoundKey(0);
       setScreen('tournament-play');
     },
-    [handleAutoFullscreen]
+    [handleAutoFullscreen, characterSelection]
   );
 
   const handleTournamentGameComplete = useCallback((ranks: string[]) => {

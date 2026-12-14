@@ -1,6 +1,14 @@
+import type { CharacterSelection } from './characters';
 import type { PartyGame, PlayerCount, TournamentGameCount } from './games';
 
 export type HubParticipantId = 'p1' | 'p2' | 'bot1' | 'bot2';
+
+export interface TournamentParticipantAnimals {
+  p1: number;
+  p2: number;
+  bot1: number;
+  bot2: number;
+}
 
 export interface RankedParticipant {
   hubId: string;
@@ -36,8 +44,24 @@ export interface TournamentSeriesState {
   p2Wins: number;
   p1Points: number;
   p2Points: number;
+  participantAnimals?: TournamentParticipantAnimals;
 }
 
+export interface TournamentStandingEntry {
+  hubId: HubParticipantId;
+  label: string;
+  isHuman: boolean;
+  animalIndex: number;
+  prevPoints: number;
+  roundPoints: number;
+  roundRank: number;
+  totalPoints: number;
+  prevTotalRank: number;
+  totalRank: number;
+  firstPlaceWins: number;
+}
+
+const PARTICIPANT_ORDER: readonly HubParticipantId[] = ['p1', 'p2', 'bot1', 'bot2'];
 const PLACEMENT_POINTS = [3, 2, 1, 0];
 
 export function getPlacementPoints(zeroBasedRank: number): number {
@@ -112,10 +136,51 @@ export function resolveMatchOutcome(
   };
 }
 
+export function buildTournamentCast(
+  playerCount: PlayerCount,
+  selection: CharacterSelection,
+  totalAnimals = 10,
+  rng: () => number = Math.random
+): TournamentParticipantAnimals {
+  const used = new Set<number>();
+  const norm = (idx: number) => ((Math.floor(idx) % totalAnimals) + totalAnimals) % totalAnimals;
+  const p1 = norm(selection.p1Animal);
+  used.add(p1);
+
+  const pool: number[] = [];
+  for (let i = 0; i < totalAnimals; i++) {
+    if (!used.has(i)) pool.push(i);
+  }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  let p2: number;
+  if (playerCount === 2) {
+    const candidate = norm(selection.p2Animal);
+    if (!used.has(candidate)) {
+      p2 = candidate;
+      used.add(candidate);
+      const pos = pool.indexOf(candidate);
+      if (pos >= 0) pool.splice(pos, 1);
+    } else {
+      p2 = pool.shift() ?? (p1 + 1) % totalAnimals;
+    }
+  } else {
+    p2 = pool.shift() ?? (p1 + 1) % totalAnimals;
+  }
+
+  const bot1 = pool.shift() ?? (p1 + 2) % totalAnimals;
+  const bot2 = pool.shift() ?? (p1 + 3) % totalAnimals;
+  return { p1, p2, bot1, bot2 };
+}
+
 export function createTournamentSeries(
   playerCount: PlayerCount,
   gameCount: TournamentGameCount,
-  selectedGameIds: string[]
+  selectedGameIds: string[],
+  participantAnimals?: TournamentParticipantAnimals
 ): TournamentSeriesState {
   return {
     playerCount,
@@ -127,6 +192,7 @@ export function createTournamentSeries(
     p2Wins: 0,
     p1Points: 0,
     p2Points: 0,
+    participantAnimals: participantAnimals ?? { p1: 0, p2: 1, bot1: 2, bot2: 3 },
   };
 }
 
@@ -157,6 +223,89 @@ export function recordTournamentMatchResult(
     p1Points: series.p1Points + outcome.p1Points,
     p2Points: series.p2Points + outcome.p2Points,
   };
+}
+
+export function computeTournamentStandings(
+  series: TournamentSeriesState
+): TournamentStandingEntry[] {
+  const animals = series.participantAnimals ?? { p1: 0, p2: 1, bot1: 2, bot2: 3 };
+  const lastIdx = series.results.length - 1;
+
+  const map = new Map<
+    HubParticipantId,
+    {
+      prevPoints: number;
+      prevWins: number;
+      roundPoints: number;
+      roundRank: number;
+      totalPoints: number;
+      firstPlaceWins: number;
+    }
+  >();
+
+  PARTICIPANT_ORDER.forEach((id) => {
+    map.set(id, {
+      prevPoints: 0,
+      prevWins: 0,
+      roundPoints: 0,
+      roundRank: 4,
+      totalPoints: 0,
+      firstPlaceWins: 0,
+    });
+  });
+
+  series.results.forEach((res, idx) => {
+    const isLast = idx === lastIdx;
+    res.outcome.standings.forEach((st) => {
+      const id = st.hubId as HubParticipantId;
+      const rec = map.get(id);
+      if (!rec) return;
+      rec.totalPoints += st.points;
+      if (st.rank === 1) rec.firstPlaceWins += 1;
+      if (!isLast) {
+        rec.prevPoints += st.points;
+        if (st.rank === 1) rec.prevWins += 1;
+      } else {
+        rec.roundPoints = st.points;
+        rec.roundRank = st.rank;
+      }
+    });
+  });
+
+  const prevSorted = [...PARTICIPANT_ORDER].sort((a, b) => {
+    const ra = map.get(a)!;
+    const rb = map.get(b)!;
+    if (rb.prevPoints !== ra.prevPoints) return rb.prevPoints - ra.prevPoints;
+    if (rb.prevWins !== ra.prevWins) return rb.prevWins - ra.prevWins;
+    return PARTICIPANT_ORDER.indexOf(a) - PARTICIPANT_ORDER.indexOf(b);
+  });
+
+  const totalSorted = [...PARTICIPANT_ORDER].sort((a, b) => {
+    const ra = map.get(a)!;
+    const rb = map.get(b)!;
+    if (rb.totalPoints !== ra.totalPoints) return rb.totalPoints - ra.totalPoints;
+    if (rb.firstPlaceWins !== ra.firstPlaceWins) return rb.firstPlaceWins - ra.firstPlaceWins;
+    if (ra.roundRank !== rb.roundRank) return ra.roundRank - rb.roundRank;
+    return PARTICIPANT_ORDER.indexOf(a) - PARTICIPANT_ORDER.indexOf(b);
+  });
+
+  return totalSorted.map((id, idx) => {
+    const rec = map.get(id)!;
+    const isHuman = id === 'p1' || (series.playerCount === 2 && id === 'p2');
+    return {
+      hubId: id,
+      label: formatHubParticipantLabel(id, series.playerCount),
+      isHuman,
+      animalIndex: animals[id],
+      prevPoints: rec.prevPoints,
+      roundPoints: rec.roundPoints,
+      roundRank: rec.roundRank,
+      totalPoints: rec.totalPoints,
+      prevTotalRank: prevSorted.indexOf(id) + 1,
+      totalRank: idx + 1,
+      firstPlaceWins: rec.firstPlaceWins,
+    };
+  });
 }
 
 export function isTournamentComplete(series: TournamentSeriesState): boolean {

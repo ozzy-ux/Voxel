@@ -57,3 +57,32 @@ test('2-player 5-game tournament counts head-to-head wins and points accurately'
   assert.equal(series.p1Points, 10);
   assert.equal(series.p2Points, 10);
 });
+
+import { buildTournamentCast, computeTournamentStandings } from './tournament';
+
+test('buildTournamentCast produces 4 unique animal indices honoring P1 and P2', () => {
+  const cast = buildTournamentCast(2, { p1Animal: 4, p2Animal: 7 }, 10, () => 0.25);
+  assert.equal(cast.p1, 4);
+  assert.equal(cast.p2, 7);
+  assert.equal(new Set([cast.p1, cast.p2, cast.bot1, cast.bot2]).size, 4);
+});
+
+test('computeTournamentStandings tracks prevPoints, roundPoints, and rank climbs', () => {
+  let series = createTournamentSeries(1, 3, ['tank-battle', 'cake-fight', 'ice-sumo'], {
+    p1: 2,
+    p2: 5,
+    bot1: 8,
+    bot2: 1,
+  });
+  series = recordTournamentMatchResult(series, ['bot1', 'p1', 'p2', 'bot2']);
+  series = recordTournamentMatchResult(series, ['p1', 'p2', 'bot2', 'bot1']);
+
+  const standings = computeTournamentStandings(series);
+  assert.equal(standings[0].hubId, 'p1');
+  assert.equal(standings[0].prevPoints, 2);
+  assert.equal(standings[0].roundPoints, 3);
+  assert.equal(standings[0].totalPoints, 5);
+  assert.equal(standings[0].prevTotalRank, 2);
+  assert.equal(standings[0].totalRank, 1);
+  assert.equal(standings[0].animalIndex, 2);
+});

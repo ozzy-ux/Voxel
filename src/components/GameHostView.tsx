@@ -18,11 +18,13 @@ import {
   reportHappytime,
   requestPortalMidgameAd,
 } from '../platform/crazygames';
+import { publicUrl } from '../platform/publicUrl';
 import type { CharacterSelection } from '../utils/characters';
 import { matchControls, type PartyGame, type PlayerCount } from '../utils/games';
 import type { LayoutTier } from '../utils/orientation';
 import { soundEngine } from '../utils/sound';
 import {
+  computeTournamentStandings,
   isTournamentComplete,
   resolveMatchOutcome,
   type MatchOutcome,
@@ -76,10 +78,13 @@ export function GameHostView({
 }: GameHostViewProps) {
   const isCompact = layoutTier === 'compact-landscape';
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const podiumIframeRef = useRef<HTMLIFrameElement | null>(null);
   const [runId, setRunId] = useState(0);
   const [humansOut, setHumansOut] = useState(false);
   const [matchOutcome, setMatchOutcome] = useState<MatchOutcome | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [podiumReady, setPodiumReady] = useState(false);
+  const [podiumDone, setPodiumDone] = useState(false);
   const [adLock, setAdLock] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -89,6 +94,8 @@ export function GameHostView({
   playerCountRef.current = playerCount;
   const charSelRef = useRef(characterSelection);
   charSelRef.current = characterSelection;
+  const tournamentSeriesRef = useRef(tournamentSeries);
+  tournamentSeriesRef.current = tournamentSeries;
   const onTournamentCompleteRef = useRef(onTournamentGameComplete);
   onTournamentCompleteRef.current = onTournamentGameComplete;
   const matchOutcomeRef = useRef(matchOutcome);
@@ -100,15 +107,27 @@ export function GameHostView({
   const gameplayOnRef = useRef(false);
   const simPausedRef = useRef(false);
   const matchStartedRef = useRef(false);
+  const podiumInitSentRef = useRef(false);
 
   const postToGame = (type: string, extra?: Record<string, unknown>) => {
-    const target = iframeRef.current?.contentWindow;
+    const target = podiumIframeRef.current?.contentWindow ?? iframeRef.current?.contentWindow;
     if (!target) return;
     target.postMessage({ source: 'voxel-party-hub', type, ...extra }, '*');
   };
 
   const disposeCurrentGame = () => {
-    postToGame('party:dispose');
+    if (iframeRef.current?.contentWindow) {
+      iframeRef.current.contentWindow.postMessage(
+        { source: 'voxel-party-hub', type: 'party:dispose' },
+        '*'
+      );
+    }
+    if (podiumIframeRef.current?.contentWindow) {
+      podiumIframeRef.current.contentWindow.postMessage(
+        { source: 'voxel-party-hub', type: 'party:dispose' },
+        '*'
+      );
+    }
   };
 
   const handleExit = () => {
@@ -180,24 +199,48 @@ export function GameHostView({
     setHumansOut(false);
     setMatchOutcome(null);
     setIsLoaded(false);
+    setPodiumReady(false);
+    setPodiumDone(false);
     setIsPaused(false);
     setSimulationPaused(false);
     matchStartedRef.current = false;
+    podiumInitSentRef.current = false;
   }, [game.id, runId]);
 
-  // Keep embedded game mute state synced live
+  // Keep embedded game or podium mute state synced live
   useEffect(() => {
-    const win = iframeRef.current?.contentWindow;
-    if (!win) return;
-    win.postMessage({ source: 'voxel-party-hub', type: 'party:mute', muted: isMuted || isPaused }, '*');
+    const muted = isMuted || isPaused;
+    const gameWin = iframeRef.current?.contentWindow;
+    if (gameWin) {
+      gameWin.postMessage({ source: 'voxel-party-hub', type: 'party:mute', muted }, '*');
+    }
+    const podiumWin = podiumIframeRef.current?.contentWindow;
+    if (podiumWin) {
+      podiumWin.postMessage({ source: 'voxel-party-hub', type: 'party:mute', muted }, '*');
+    }
   }, [isMuted, isPaused]);
 
-  // Handle PartyBridge messages from embedded HTML game
+  // Handle PartyBridge messages from embedded HTML game or podium scene
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       const data = event.data;
       if (!data || data.source !== 'voxel-party-game') return;
-      if (iframeRef.current && event.source !== iframeRef.current.contentWindow) return;
+
+      const isPodiumMsg =
+        podiumIframeRef.current && event.source === podiumIframeRef.current.contentWindow;
+      const isGameMsg =
+        iframeRef.current && event.source === iframeRef.current.contentWindow;
+
+      if (isPodiumMsg) {
+        if (data.type === 'party:ready') {
+          setPodiumReady(true);
+        } else if (data.type === 'party:podium-done') {
+          setPodiumDone(true);
+        }
+        return;
+      }
+
+      if (iframeRef.current && !isGameMsg) return;
 
       if (data.type === 'party:ready') {
         setIsLoaded(true);
@@ -211,6 +254,12 @@ export function GameHostView({
         if (matchOutcomeRef.current) return;
         const ranks = Array.isArray(data.ranks) ? (data.ranks as string[]) : ['p1', 'p2', 'bot1', 'bot2'];
         const outcome = resolveMatchOutcome(playerCountRef.current, ranks);
+        if (tournamentSeriesRef.current && iframeRef.current?.contentWindow) {
+          iframeRef.current.contentWindow.postMessage(
+            { source: 'voxel-party-hub', type: 'party:dispose' },
+            '*'
+          );
+        }
         setHumansOut(false);
         setIsPaused(false);
         setMatchOutcome(outcome);
@@ -272,6 +321,31 @@ export function GameHostView({
     };
   }, [matchOutcome]);
 
+  // Initialize 3D Podium scene once tournamentSeries has recorded the finished match
+  useEffect(() => {
+    if (!podiumReady || !matchOutcome || !tournamentSeries || podiumInitSentRef.current) return;
+    const win = podiumIframeRef.current?.contentWindow;
+    if (!win) return;
+    podiumInitSentRef.current = true;
+    const standings = computeTournamentStandings(tournamentSeries);
+    win.postMessage(
+      {
+        source: 'voxel-party-hub',
+        type: 'party:init',
+        cfg: {
+          muted: isMutedRef.current || adLockRef.current,
+          standings,
+          isFinal: isTournamentComplete(tournamentSeries),
+          matchNumber,
+          gameCount: tournamentSeries.gameCount,
+          playerCount: playerCountRef.current,
+          gameName: game.name,
+        },
+      },
+      '*'
+    );
+  }, [podiumReady, matchOutcome, tournamentSeries, matchNumber, game.name]);
+
   const launchMatch = () => {
     if (matchStartedRef.current) return;
     const target = iframeRef.current?.contentWindow;
@@ -286,6 +360,7 @@ export function GameHostView({
           muted: isMutedRef.current,
           p1Animal: charSelRef.current.p1Animal,
           p2Animal: charSelRef.current.p2Animal,
+          participantAnimals: tournamentSeriesRef.current?.participantAnimals,
         },
       },
       '*'
@@ -309,19 +384,38 @@ export function GameHostView({
   };
 
   const tournamentFinished = tournamentSeries ? isTournamentComplete(tournamentSeries) : false;
+  const showTournamentPodium = Boolean(tournamentSeries && matchOutcome);
+
+  const onNextGameRef = useRef(onNextTournamentGame);
+  onNextGameRef.current = onNextTournamentGame;
+  const onExitRef = useRef(onExit);
+  onExitRef.current = onExit;
+  const autoAdvancedRef = useRef(false);
+
+  useEffect(() => {
+    autoAdvancedRef.current = false;
+  }, [game.id, runId]);
+
+  // Auto-advance to next game or return home once podium ceremony completes (and ads settle)
+  useEffect(() => {
+    if (!showTournamentPodium || !podiumDone || adLock || autoAdvancedRef.current) return;
+    autoAdvancedRef.current = true;
+    if (podiumIframeRef.current?.contentWindow) {
+      podiumIframeRef.current.contentWindow.postMessage(
+        { source: 'voxel-party-hub', type: 'party:dispose' },
+        '*'
+      );
+    }
+    if (!tournamentFinished && onNextGameRef.current) {
+      onAutoFullscreen?.();
+      onNextGameRef.current();
+    } else {
+      onExitRef.current();
+    }
+  }, [showTournamentPodium, podiumDone, adLock, tournamentFinished, onAutoFullscreen]);
 
   const getSummaryHeading = () => {
     if (!matchOutcome) return '';
-    if (tournamentSeries && tournamentFinished) {
-      if (playerCount === 2) {
-        if (tournamentSeries.p1Wins > tournamentSeries.p2Wins) return 'Player 1 Wins the Cup!';
-        if (tournamentSeries.p2Wins > tournamentSeries.p1Wins) return 'Player 2 Wins the Cup!';
-        if (tournamentSeries.p1Points > tournamentSeries.p2Points) return 'Player 1 Wins on Points!';
-        if (tournamentSeries.p2Points > tournamentSeries.p1Points) return 'Player 2 Wins on Points!';
-        return 'Tournament Tie!';
-      }
-      return 'Cup Complete!';
-    }
     if (playerCount === 2) {
       if (matchOutcome.headToHeadWinner === 'p1') return 'Player 1 Wins!';
       if (matchOutcome.headToHeadWinner === 'p2') return 'Player 2 Wins!';
@@ -331,14 +425,25 @@ export function GameHostView({
 
   return (
     <div data-testid="game-host-view" className="relative h-dvh w-full overflow-hidden bg-[#0A2563]">
-      <iframe
-        key={`${game.id}-${runId}`}
-        ref={iframeRef}
-        src={`${game.gameUrl}?hub=1`}
-        title={game.name}
-        allow="fullscreen; autoplay"
-        className="block h-full w-full border-0"
-      />
+      {!showTournamentPodium ? (
+        <iframe
+          key={`${game.id}-${runId}`}
+          ref={iframeRef}
+          src={`${game.gameUrl}?hub=1`}
+          title={game.name}
+          allow="fullscreen; autoplay"
+          className="block h-full w-full border-0"
+        />
+      ) : (
+        <iframe
+          key={`podium-${matchNumber}-${tournamentSeries?.results.length ?? 0}`}
+          ref={podiumIframeRef}
+          src={publicUrl('podium.html?hub=1')}
+          title="Tournament Podium Ceremony"
+          allow="autoplay"
+          className="block h-full w-full border-0"
+        />
+      )}
 
       {!isLoaded && !matchOutcome && (
         <div className="pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-center bg-[#062C94] text-white">
@@ -517,8 +622,8 @@ export function GameHostView({
         </div>
       )}
 
-      {/* End-of-Round / Tournament Champion Modal */}
-      {matchOutcome && (
+      {/* Quick-Match End-of-Round Modal */}
+      {matchOutcome && !tournamentSeries && (
         <div
           role="dialog"
           aria-modal="true"
@@ -543,16 +648,6 @@ export function GameHostView({
             >
               {getSummaryHeading()}
             </h2>
-
-            {tournamentSeries && (
-              <p className="mt-1 text-xs sm:text-sm font-extrabold text-blue-100 tabular-nums">
-                {tournamentFinished
-                  ? playerCount === 2
-                    ? `Final Cup: P1 ${tournamentSeries.p1Wins}W (${tournamentSeries.p1Points} pts) · P2 ${tournamentSeries.p2Wins}W (${tournamentSeries.p2Points} pts)`
-                    : `Cup Total: ${tournamentSeries.p1Points} pts · ${tournamentSeries.p1Wins} First-Place Wins`
-                  : `Match ${matchNumber} of ${tournamentSeries.gameCount} · ${game.name}`}
-              </p>
-            )}
 
             {/* Standings List */}
             <ol className="my-4 flex w-full flex-col gap-1.5 text-left">
@@ -589,54 +684,21 @@ export function GameHostView({
             </ol>
 
             <div className="flex w-full items-center justify-center gap-3">
-              {!tournamentSeries && (
-                <ChunkyButton
-                  variant="primary"
-                  size="md"
-                  data-start="true"
-                  disabled={adLock}
-                  onClick={() => {
-                    soundEngine.playStart();
-                    onAutoFullscreen?.();
-                    disposeCurrentGame();
-                    setRunId((n) => n + 1);
-                  }}
-                >
-                  <RotateCcw className="h-4.5 w-4.5" strokeWidth={2.75} aria-hidden="true" />
-                  <span>Play Again</span>
-                </ChunkyButton>
-              )}
-
-              {tournamentSeries && !tournamentFinished && onNextTournamentGame && (
-                <ChunkyButton
-                  variant="primary"
-                  size="md"
-                  disabled={adLock}
-                  onClick={() => {
-                    onAutoFullscreen?.();
-                    disposeCurrentGame();
-                    onNextTournamentGame();
-                  }}
-                >
-                  <Play className="h-4.5 w-4.5 fill-current" strokeWidth={2.5} aria-hidden="true" />
-                  <span>Next Game</span>
-                </ChunkyButton>
-              )}
-
-              {tournamentSeries && tournamentFinished && onRestartTournament && (
-                <ChunkyButton
-                  variant="primary"
-                  size="md"
-                  disabled={adLock}
-                  onClick={() => {
-                    disposeCurrentGame();
-                    onRestartTournament();
-                  }}
-                >
-                  <RotateCcw className="h-4.5 w-4.5" strokeWidth={2.75} aria-hidden="true" />
-                  <span>New Cup</span>
-                </ChunkyButton>
-              )}
+              <ChunkyButton
+                variant="primary"
+                size="md"
+                data-start="true"
+                disabled={adLock}
+                onClick={() => {
+                  soundEngine.playStart();
+                  onAutoFullscreen?.();
+                  disposeCurrentGame();
+                  setRunId((n) => n + 1);
+                }}
+              >
+                <RotateCcw className="h-4.5 w-4.5" strokeWidth={2.75} aria-hidden="true" />
+                <span>Play Again</span>
+              </ChunkyButton>
 
               <ChunkyButton variant="secondary" size="md" disabled={adLock} onClick={handleExit}>
                 <span>Menu</span>

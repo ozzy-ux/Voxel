@@ -373,6 +373,17 @@
 
   function pickAnimalIndices(ANIMALS, cfg, humanSlots) {
     var total = Array.isArray(ANIMALS) ? ANIMALS.length : 10;
+    if (cfg && cfg.participantAnimals) {
+      var pa = cfg.participantAnimals;
+      var order =
+        humanSlots === 2 && cfg.humanCount === 2
+          ? ['p1', 'bot1', 'p2', 'bot2']
+          : ['p1', 'p2', 'bot1', 'bot2'];
+      return order.map(function (id, idx) {
+        var val = typeof pa[id] === 'number' ? pa[id] : idx;
+        return ((Math.floor(val) % total) + total) % total;
+      });
+    }
     if (cfg && Array.isArray(cfg.animalIndices) && cfg.animalIndices.length >= 4) {
       return cfg.animalIndices.slice(0, 4).map(function (idx) {
         return Math.abs(Number(idx) || 0) % total;
