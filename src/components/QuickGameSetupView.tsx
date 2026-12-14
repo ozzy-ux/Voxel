@@ -9,6 +9,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { ChunkyButton } from './ChunkyButton';
+import { FullscreenButton } from './FullscreenButton';
 import { GameThumbnail } from './GameThumbnail';
 import { VoxelAvatar } from './VoxelAvatar';
 import { VOXEL_ANIMALS, type CharacterSelection } from '../utils/characters';
@@ -20,8 +21,11 @@ interface QuickGameSetupViewProps {
   layoutTier: LayoutTier;
   isMuted: boolean;
   muteLocked: boolean;
+  fullscreenSupported?: boolean;
+  isFullscreen?: boolean;
   characterSelection: CharacterSelection;
   onToggleMute: () => void;
+  onToggleFullscreen?: () => void;
   onBack: () => void;
   onStart: (game: PartyGame, playerCount: PlayerCount) => void;
 }
@@ -30,8 +34,11 @@ export function QuickGameSetupView({
   layoutTier,
   isMuted,
   muteLocked,
+  fullscreenSupported = false,
+  isFullscreen = false,
   characterSelection,
   onToggleMute,
+  onToggleFullscreen,
   onBack,
   onStart,
 }: QuickGameSetupViewProps) {
@@ -117,6 +124,15 @@ export function QuickGameSetupView({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          {onToggleFullscreen && (
+            <FullscreenButton
+              supported={fullscreenSupported}
+              isFullscreen={isFullscreen}
+              compact={isCompact}
+              onToggle={onToggleFullscreen}
+            />
+          )}
+
           <ChunkyButton
             variant="icon"
             aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}

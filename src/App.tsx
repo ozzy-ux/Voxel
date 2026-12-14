@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CharacterPickerModal } from './components/CharacterPickerModal';
 import { GameHostView } from './components/GameHostView';
 import { QuickGameSetupView } from './components/QuickGameSetupView';
@@ -29,6 +29,13 @@ import {
   listenForSdkMute,
   signalLoadingComplete,
 } from './platform/crazygames';
+import {
+  enterFullscreen,
+  exitFullscreen,
+  isDocumentFullscreen,
+  isFullscreenSupported,
+  shouldAutoEnterFullscreen,
+} from './utils/fullscreen';
 import { preloadHubAssets } from './utils/preloadAssets';
 import { soundEngine } from './utils/sound';
 import {
@@ -77,6 +84,10 @@ export default function App() {
   const [adMuted, setAdMuted] = useState(false);
   const [pageHidden, setPageHidden] = useState(false);
   const [viewport, setViewport] = useState(readViewportState);
+  const [fullscreenSupported] = useState(() => isFullscreenSupported());
+  const [isFullscreen, setIsFullscreen] = useState(() => isDocumentFullscreen());
+  const userOptedOutFullscreenRef = useRef(false);
+  const prevFullscreenRef = useRef(isFullscreen);
   const isMuted = isEffectivelyMuted({ userMuted, sdkMuted, adMuted, pageHidden });
   const muteLocked = !canToggleUserMute(sdkMuted) || adMuted;
 
@@ -106,6 +117,24 @@ export default function App() {
     syncHidden();
     document.addEventListener('visibilitychange', syncHidden);
     return () => document.removeEventListener('visibilitychange', syncHidden);
+  }, []);
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      const next = isDocumentFullscreen();
+      if (prevFullscreenRef.current && !next) {
+        userOptedOutFullscreenRef.current = true;
+      }
+      prevFullscreenRef.current = next;
+      setIsFullscreen(next);
+    };
+    syncFullscreen();
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    document.addEventListener('webkitfullscreenchange', syncFullscreen);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFullscreen);
+      document.removeEventListener('webkitfullscreenchange', syncFullscreen);
+    };
   }, []);
 
   useEffect(() => {
@@ -188,18 +217,47 @@ export default function App() {
     });
   }, []);
 
+  const handleToggleFullscreen = useCallback(() => {
+    if (!fullscreenSupported) return;
+    soundEngine.playPop(1.05);
+    if (isDocumentFullscreen()) {
+      userOptedOutFullscreenRef.current = true;
+      void exitFullscreen();
+    } else {
+      userOptedOutFullscreenRef.current = false;
+      void enterFullscreen(viewport.isTouch);
+    }
+  }, [fullscreenSupported, viewport.isTouch]);
+
+  const handleAutoFullscreen = useCallback(() => {
+    if (
+      shouldAutoEnterFullscreen({
+        supported: fullscreenSupported,
+        isFullscreen: isDocumentFullscreen(),
+        userOptedOut: userOptedOutFullscreenRef.current,
+      })
+    ) {
+      void enterFullscreen(viewport.isTouch);
+    }
+  }, [fullscreenSupported, viewport.isTouch]);
+
   const handleOpenQuickSetup = useCallback(() => {
     soundEngine.playPop(1.1);
+    handleAutoFullscreen();
     setScreen('quick-setup');
-  }, []);
+  }, [handleAutoFullscreen]);
 
-  const handleStartQuickGame = useCallback((game: PartyGame, players: PlayerCount) => {
-    soundEngine.playStart();
-    setQuickGame(game);
-    setQuickPlayers(players);
-    setTournamentSeries(null);
-    setScreen('quick-play');
-  }, []);
+  const handleStartQuickGame = useCallback(
+    (game: PartyGame, players: PlayerCount) => {
+      soundEngine.playStart();
+      handleAutoFullscreen();
+      setQuickGame(game);
+      setQuickPlayers(players);
+      setTournamentSeries(null);
+      setScreen('quick-play');
+    },
+    [handleAutoFullscreen]
+  );
 
   const handleInstantQuickGame = useCallback(() => {
     const currentIndex = PARTY_GAMES.findIndex((game) => game.id === quickGame.id);
@@ -209,17 +267,19 @@ export default function App() {
 
   const handleOpenTournamentSetup = useCallback(() => {
     soundEngine.playPop(1.15);
+    handleAutoFullscreen();
     setScreen('tournament-setup');
-  }, []);
+  }, [handleAutoFullscreen]);
 
   const handleStartTournament = useCallback(
     (players: PlayerCount, count: TournamentGameCount, selectedIds: string[]) => {
       soundEngine.playStart();
+      handleAutoFullscreen();
       setTournamentSeries(createTournamentSeries(players, count, selectedIds));
       setTournamentRoundKey(0);
       setScreen('tournament-play');
     },
-    []
+    [handleAutoFullscreen]
   );
 
   const handleTournamentGameComplete = useCallback((ranks: string[]) => {
@@ -243,8 +303,11 @@ export default function App() {
           layoutTier={viewport.layoutTier}
           isMuted={isMuted}
           muteLocked={muteLocked}
+          fullscreenSupported={fullscreenSupported}
+          isFullscreen={isFullscreen}
           characterSelection={characterSelection}
           onToggleMute={handleToggleMute}
+          onToggleFullscreen={handleToggleFullscreen}
           onQuickGame={isCrazyGamesBuild ? handleInstantQuickGame : handleOpenQuickSetup}
           onChooseGame={isCrazyGamesBuild ? handleOpenQuickSetup : undefined}
           onTournament={handleOpenTournamentSetup}
@@ -269,8 +332,11 @@ export default function App() {
           layoutTier={viewport.layoutTier}
           isMuted={isMuted}
           muteLocked={muteLocked}
+          fullscreenSupported={fullscreenSupported}
+          isFullscreen={isFullscreen}
           characterSelection={characterSelection}
           onToggleMute={handleToggleMute}
+          onToggleFullscreen={handleToggleFullscreen}
           onBack={() => {
             soundEngine.playPop(0.85);
             setScreen('title');
@@ -288,7 +354,11 @@ export default function App() {
           characterSelection={characterSelection}
           isMuted={isMuted}
           muteLocked={muteLocked}
+          fullscreenSupported={fullscreenSupported}
+          isFullscreen={isFullscreen}
           onToggleMute={handleToggleMute}
+          onToggleFullscreen={handleToggleFullscreen}
+          onAutoFullscreen={handleAutoFullscreen}
           onPlayable={() => {
             void signalLoadingComplete();
           }}
@@ -305,7 +375,10 @@ export default function App() {
           layoutTier={viewport.layoutTier}
           isMuted={isMuted}
           muteLocked={muteLocked}
+          fullscreenSupported={fullscreenSupported}
+          isFullscreen={isFullscreen}
           onToggleMute={handleToggleMute}
+          onToggleFullscreen={handleToggleFullscreen}
           onBackToTitle={() => setScreen('title')}
           onStartTournament={handleStartTournament}
         />
@@ -323,7 +396,11 @@ export default function App() {
           matchNumber={tournamentRoundKey + 1}
           isMuted={isMuted}
           muteLocked={muteLocked}
+          fullscreenSupported={fullscreenSupported}
+          isFullscreen={isFullscreen}
           onToggleMute={handleToggleMute}
+          onToggleFullscreen={handleToggleFullscreen}
+          onAutoFullscreen={handleAutoFullscreen}
           onPlayable={() => {
             void signalLoadingComplete();
           }}

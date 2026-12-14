@@ -1,5 +1,6 @@
 import { Play, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { ChunkyButton } from './ChunkyButton';
+import { FullscreenButton } from './FullscreenButton';
 import { VoxelAvatar } from './VoxelAvatar';
 import { publicUrl } from '../platform/publicUrl';
 import type { CharacterSelection } from '../utils/characters';
@@ -9,8 +10,11 @@ interface TitleScreenProps {
   layoutTier: LayoutTier;
   isMuted: boolean;
   muteLocked: boolean;
+  fullscreenSupported?: boolean;
+  isFullscreen?: boolean;
   characterSelection: CharacterSelection;
   onToggleMute: () => void;
+  onToggleFullscreen?: () => void;
   onQuickGame: () => void;
   onChooseGame?: () => void;
   onTournament: () => void;
@@ -21,8 +25,11 @@ export function TitleScreen({
   layoutTier,
   isMuted,
   muteLocked,
+  fullscreenSupported = false,
+  isFullscreen = false,
   characterSelection,
   onToggleMute,
+  onToggleFullscreen,
   onQuickGame,
   onChooseGame,
   onTournament,
@@ -45,13 +52,21 @@ export function TitleScreen({
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[left_42%] max-[1180px]:object-[14%_42%] select-none"
       />
 
-      {/* CrazyGames supplies fullscreen, so the hub only keeps mute. */}
       <div
         className={[
           'absolute z-20 flex items-center gap-2 sm:gap-3',
           isCompact ? 'top-3 right-3.5' : 'top-5 right-6 sm:top-6 sm:right-8',
         ].join(' ')}
       >
+        {onToggleFullscreen && (
+          <FullscreenButton
+            supported={fullscreenSupported}
+            isFullscreen={isFullscreen}
+            compact={isCompact}
+            onToggle={onToggleFullscreen}
+          />
+        )}
+
         <ChunkyButton
           variant="icon"
           aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}

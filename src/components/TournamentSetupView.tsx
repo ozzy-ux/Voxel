@@ -11,6 +11,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { ChunkyButton } from './ChunkyButton';
+import { FullscreenButton } from './FullscreenButton';
 import { GameThumbnail } from './GameThumbnail';
 import {
   PARTY_GAMES,
@@ -28,7 +29,10 @@ interface TournamentSetupViewProps {
   layoutTier: LayoutTier;
   isMuted: boolean;
   muteLocked: boolean;
+  fullscreenSupported?: boolean;
+  isFullscreen?: boolean;
   onToggleMute: () => void;
+  onToggleFullscreen?: () => void;
   onBackToTitle: () => void;
   onStartTournament: (
     playerCount: PlayerCount,
@@ -41,7 +45,10 @@ export function TournamentSetupView({
   layoutTier,
   isMuted,
   muteLocked,
+  fullscreenSupported = false,
+  isFullscreen = false,
   onToggleMute,
+  onToggleFullscreen,
   onBackToTitle,
   onStartTournament,
 }: TournamentSetupViewProps) {
@@ -119,6 +126,15 @@ export function TournamentSetupView({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {onToggleFullscreen && (
+            <FullscreenButton
+              supported={fullscreenSupported}
+              isFullscreen={isFullscreen}
+              compact={isCompact}
+              onToggle={onToggleFullscreen}
+            />
+          )}
+
           <ChunkyButton
             variant="icon"
             aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}

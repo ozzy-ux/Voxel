@@ -10,6 +10,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { ChunkyButton } from './ChunkyButton';
+import { FullscreenButton } from './FullscreenButton';
 import { GameThumbnail } from './GameThumbnail';
 import { MATCH_BRIEF_SECONDS, MatchBrief } from './MatchBrief';
 import {
@@ -40,7 +41,11 @@ interface GameHostViewProps {
   matchNumber?: number;
   isMuted: boolean;
   muteLocked: boolean;
+  fullscreenSupported?: boolean;
+  isFullscreen?: boolean;
   onToggleMute: () => void;
+  onToggleFullscreen?: () => void;
+  onAutoFullscreen?: () => void;
   onPlayable: () => void;
   onAdMuteChange: (muted: boolean) => void;
   onExit: () => void;
@@ -59,7 +64,11 @@ export function GameHostView({
   matchNumber = 1,
   isMuted,
   muteLocked,
+  fullscreenSupported = false,
+  isFullscreen = false,
   onToggleMute,
+  onToggleFullscreen,
+  onAutoFullscreen,
   onPlayable,
   onAdMuteChange,
   onExit,
@@ -270,10 +279,13 @@ export function GameHostView({
     };
   }, [matchOutcome]);
 
-  const launchMatch = () => {
+  const launchMatch = (userInitiated = false) => {
     if (matchStartedRef.current) return;
     const target = iframeRef.current?.contentWindow;
     if (!target) return;
+    if (userInitiated) {
+      onAutoFullscreen?.();
+    }
     matchStartedRef.current = true;
     setShowBrief(false);
     target.postMessage(
@@ -308,7 +320,7 @@ export function GameHostView({
       left -= 1;
       if (left <= 0) {
         window.clearInterval(timer);
-        launchMatchRef.current();
+        launchMatchRef.current(false);
       } else {
         setBriefCountdown(left);
       }
@@ -326,7 +338,7 @@ export function GameHostView({
         return;
       }
       event.preventDefault();
-      launchMatchRef.current();
+      launchMatchRef.current(true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -380,7 +392,7 @@ export function GameHostView({
           isTouch={isTouch}
           ready={isLoaded}
           countdown={briefCountdown}
-          onPlay={launchMatch}
+          onPlay={() => launchMatch(true)}
           onBrowseGames={isCrazyGamesBuild && !tournamentSeries ? handleExit : undefined}
         />
       )}
@@ -442,6 +454,16 @@ export function GameHostView({
                 <Pause className="h-5 w-5" strokeWidth={2.75} aria-hidden="true" />
               )}
             </ChunkyButton>
+          )}
+
+          {onToggleFullscreen && (
+            <FullscreenButton
+              supported={fullscreenSupported}
+              isFullscreen={isFullscreen}
+              compact={isCompact}
+              disabled={adLock}
+              onToggle={onToggleFullscreen}
+            />
           )}
 
           <ChunkyButton
