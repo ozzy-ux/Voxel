@@ -266,13 +266,13 @@ export function TournamentSetupView({
         </section>
       )}
 
-      {/* Step 3: Select 3 or 5 Games from the 9-Game Lineup */}
+      {/* Step 3: Select 3 or 5 Games from the 10-Game Lineup */}
       {step === 'lineup' && (
         <section
           aria-label="Choose tournament games"
           className={[
             'mx-auto flex w-full flex-1 flex-col min-h-0',
-            isCompact ? 'max-w-[540px] justify-start pt-1' : 'max-w-[690px] justify-center py-1',
+            isCompact ? 'max-w-[660px] justify-start pt-1' : 'max-w-[min(940px,135dvh)] justify-center py-1',
           ].join(' ')}
         >
           {/* Header Row */}
@@ -313,12 +313,12 @@ export function TournamentSetupView({
             </div>
           </div>
 
-          {/* 9-Game Large Poster Grid: always 3 per row with clean side offset & bottom-overlaid titles */}
-          <div className={isCompact ? 'flex-1 min-h-0 overflow-y-auto pr-1 pb-2 pt-1' : ''}>
+          {/* 10-Game Poster Grid (5x2) */}
+          <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-2 pt-1">
             <div
               className={[
-                'grid grid-cols-3 auto-rows-max',
-                isCompact ? 'gap-2.5' : 'gap-4',
+                'grid grid-cols-5 auto-rows-max',
+                isCompact ? 'gap-2' : 'gap-3 sm:gap-4',
               ].join(' ')}
             >
             {PARTY_GAMES.map((game) => {
@@ -386,13 +386,13 @@ export function TournamentSetupView({
                   <div
                     className={[
                       'absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#041033]/95 via-[#041033]/75 to-transparent',
-                      isCompact ? 'px-2 pt-5 pb-1.5' : 'px-3 pt-8 pb-2.5',
+                      isCompact ? 'px-1.5 pt-4 pb-1' : 'px-2.5 pt-6 pb-2',
                     ].join(' ')}
                   >
                     <div
                       className={[
                         'font-display text-stroke-sm font-bold leading-tight text-white truncate',
-                        isCompact ? 'text-xs' : 'text-base sm:text-lg',
+                        isCompact ? 'text-[11px]' : 'text-sm sm:text-base',
                       ].join(' ')}
                     >
                       {game.name}
@@ -414,7 +414,7 @@ export function TournamentSetupView({
             <span>
               {step === 'players' && 'Choose Solo or 2-Player Tournament'}
               {step === 'count' && 'Pick 3 or 5 games for your Tournament cup'}
-              {step === 'lineup' && `Pick ${gameCount} games from the 9-game roster to unlock Start`}
+              {step === 'lineup' && `Pick ${gameCount} games from the 10-game roster to unlock Start`}
             </span>
           </p>
         </footer>

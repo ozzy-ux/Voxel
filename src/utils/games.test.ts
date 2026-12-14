@@ -8,10 +8,10 @@ import {
   toggleSelectedGameId,
 } from './games';
 
-test('catalog contains exactly 9 real games with unique ids and webp/html paths', () => {
-  assert.equal(PARTY_GAMES.length, 9);
+test('catalog contains exactly 10 real games with unique ids and webp/html paths', () => {
+  assert.equal(PARTY_GAMES.length, 10);
   const uniqueIds = new Set(PARTY_GAMES.map((g) => g.id));
-  assert.equal(uniqueIds.size, 9);
+  assert.equal(uniqueIds.size, 10);
 
   for (const game of PARTY_GAMES) {
     assert.ok(game.gameUrl.startsWith('/games/') && game.gameUrl.endsWith('.html'));

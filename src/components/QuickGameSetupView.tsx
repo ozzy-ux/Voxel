@@ -192,13 +192,13 @@ export function QuickGameSetupView({
         </section>
       )}
 
-      {/* Step 2: Choose 1 Game from the 9-Game Roster */}
+      {/* Step 2: Choose 1 Game from the 10-Game Roster */}
       {step === 'game' && (
         <section
           aria-label="Choose a game"
           className={[
             'mx-auto flex w-full flex-1 flex-col min-h-0',
-            isCompact ? 'max-w-[540px] justify-start pt-1' : 'max-w-[min(660px,64dvh)] justify-center py-1',
+            isCompact ? 'max-w-[660px] justify-start pt-1' : 'max-w-[min(940px,135dvh)] justify-center py-1',
           ].join(' ')}
         >
           {/* Header Row */}
@@ -238,13 +238,13 @@ export function QuickGameSetupView({
             </ChunkyButton>
           </div>
 
-          {/* 9-Game Poster Grid */}
+          {/* 10-Game Poster Grid (5x2) */}
           <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-2 pt-1">
             <div
               data-testid="quick-game-grid"
               className={[
-                'grid grid-cols-3 auto-rows-max',
-                isCompact ? 'gap-2.5' : 'gap-3.5 sm:gap-4',
+                'grid grid-cols-5 auto-rows-max',
+                isCompact ? 'gap-2' : 'gap-3 sm:gap-4',
               ].join(' ')}
             >
               {PARTY_GAMES.map((game) => (
@@ -259,8 +259,8 @@ export function QuickGameSetupView({
                     'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
                     'hover:-translate-y-1 hover:ring-4 hover:ring-[#FFD426] active:translate-y-0.5',
                     isCompact
-                      ? 'rounded-2xl border-[3px] border-[#07193D] shadow-[0_4px_0_#07193D]'
-                      : 'rounded-[24px] border-[4px] border-[#07193D] shadow-[0_6px_0_#07193D]',
+                      ? 'rounded-2xl border-[2.5px] border-[#07193D] shadow-[0_3px_0_#07193D]'
+                      : 'rounded-[22px] border-[3.5px] border-[#07193D] shadow-[0_6px_0_#07193D]',
                   ].join(' ')}
                 >
                   <GameThumbnail
@@ -278,13 +278,13 @@ export function QuickGameSetupView({
                   <div
                     className={[
                       'absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#041033]/95 via-[#041033]/75 to-transparent',
-                      isCompact ? 'px-2 pt-5 pb-1.5' : 'px-3 pt-8 pb-2.5',
+                      isCompact ? 'px-1.5 pt-4 pb-1' : 'px-2.5 pt-6 pb-2',
                     ].join(' ')}
                   >
                     <div
                       className={[
                         'font-display text-stroke-sm font-bold leading-tight text-white truncate',
-                        isCompact ? 'text-xs' : 'text-base sm:text-lg',
+                        isCompact ? 'text-[11px]' : 'text-sm sm:text-base',
                       ].join(' ')}
                     >
                       {game.name}

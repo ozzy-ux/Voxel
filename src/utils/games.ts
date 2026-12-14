@@ -157,6 +157,20 @@ export const PARTY_GAMES: readonly PartyGame[] = [
     touchControlsHint1P: 'Drag to move · Release finger to jump',
     touchControlsHint2P: 'P1: Left drag + release · P2: Right drag + release',
   },
+  {
+    id: 'sky-stack',
+    name: 'Sky Stack',
+    tagline: 'Jump & Stack Floating Tiles',
+    goal: 'Time your jumps as blocks slide to your tower. Stay high as the camera rises.',
+    gameUrl: publicUrl('games/sky-stack.html'),
+    thumbnailUrl: publicUrl('assets/games/sky-stack.webp'),
+    accentBg: '#0284C7',
+    primaryColor: '#38BDF8',
+    controlsHint1P: 'Space / W / Up / Click to jump',
+    controlsHint2P: 'P1: Space / W · P2: Enter / Up',
+    touchControlsHint1P: 'Tap anywhere to jump',
+    touchControlsHint2P: 'P1: Tap left side · P2: Tap right side',
+  },
 ];
 
 export function pickRandomGameIndex(
