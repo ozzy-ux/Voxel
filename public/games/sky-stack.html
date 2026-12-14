@@ -28,7 +28,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const LANE_X=[-24,-8,8,24];
 const BASE_W=4.2,BASE_D=4.2,BH=1.35,SPAWN_DIST=9.5,CHAR_SCA=0.25,CHAR_HIT_R=0.62;
-const JUMP_V=42.5,GRAV=230,PERFECT_EPS=0.28,MIN_W=0.35,FALL_OUT_DROP=13.5,COMBO_EXPAND_AT=3,COMBO_EXPAND_STEP=0.32;
+const JUMP_V=42.5,GRAV=230,PERFECT_EPS=0.38,MIN_W=0.35,FALL_OUT_DROP=13.5,COMBO_EXPAND_AT=3,COMBO_EXPAND_STEP=0.32;
 const HUB_IDS=['p1','p2','bot1','bot2'],WINS=3;
 const targetWins=()=>window.PartyBridge&&PartyBridge.inHub?1:WINS;
 const STACK_COLS=[0xFF595E,0xFF924C,0xFFCA3A,0x8AC926,0x1982C4,0x6A4C93,0xF72585,0x06D6A0];
@@ -318,7 +318,7 @@ function mkFighter(ai,k){
     score:0,floors:0,stepCount:0,combo:0,alive:true,win:false,leaderLag:false,
     cx:LANE_X[k],tw:BASE_W,topY:0,x:LANE_X[k],y:0,vy:0,vx:0,vz:0,onGround:true,jumpBuf:0,
     stack:[],blk:null,nextIn:0,ph,
-    skill:0.55+R()*0.35,botTargetDist:0,
+    skill:0.38+R()*0.34,botTargetDist:0,
     q:0,qv:0,perfT:0,expandT:0,sliceT:0,sliceDir:0,
     c:createRigAnim(ph),tgt:defaultPoseTarget()
   };
@@ -444,7 +444,7 @@ function isDoubleStep(stepIdx){
 function spawnNextBlock(f){
   const stepIdx=f.stepCount++;
   const dir=(stepIdx%2===0)?1:-1;
-  const speed=11.2+Math.min(6.6,f.floors*0.24);
+  const speed=10.6+Math.min(6.4,f.floors*0.21);
   const isDouble=isDoubleStep(stepIdx);
   const h=isDouble?BH*2:BH;
   const col=isDouble?0xFFB703:STACK_COLS[stepIdx%STACK_COLS.length];
@@ -454,11 +454,11 @@ function spawnNextBlock(f){
   f.blk={x:startX,dir,w:f.tw,h,col,isDouble,speed,cleared:false,mesh};
 
   if(f.ai){
-    // Compute realistic bot jump lead time centered around true landing time (0.334s single / 0.288s double)
+    // Realistic human-like jump timing variance so bots slice edges and occasionally miss
     const idealT=isDouble?0.288:0.334;
-    const noiseScale=(1.0-f.skill)*0.11+Math.max(0,f.floors-12)*0.003;
+    const noiseScale=(1.0-f.skill)*0.16+0.035+Math.max(0,f.floors-8)*0.004;
     const offset=(R()-0.5)*noiseScale;
-    f.botTargetDist=speed*cl(idealT+offset,0.18,0.50);
+    f.botTargetDist=speed*cl(idealT+offset,0.10,0.56);
   }
 }
 
