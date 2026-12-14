@@ -207,7 +207,7 @@
   ];
 
   const HEAT = 0xFF6B5A;
-  const EXPRS = ['neutral', 'happy', 'surprised', 'angry', 'cool', 'sleepy', 'wink', 'dizzy', 'panic', 'fierce'];
+  const EXPRS = ['neutral', 'happy', 'surprised', 'angry', 'cool', 'sleepy', 'wink', 'dizzy', 'panic', 'fierce', 'smug'];
   const EXPR_LABELS = [
     ['neutral', 'Neutral'],
     ['happy', 'Happy'],
@@ -219,6 +219,7 @@
     ['dizzy', 'Dizzy'],
     ['panic', 'Panic'],
     ['fierce', 'Fierce'],
+    ['smug', 'Smug'],
   ];
   const BLINKS = { neutral: 1, surprised: 1 };
 
@@ -240,6 +241,10 @@
       case 'dizzy': return mirror([[-4, ey + 2, DARK], [-2, ey + 2, DARK], [-3, ey + 1, DARK], [-4, ey, DARK], [-2, ey, DARK]]);
       case 'panic': return mirror([[-4, ey + 3, DARK], [-3, ey + 3, DARK], [-3, ey + 2, WHITE], [-2, ey + 2, WHITE], [-3, ey + 1, WHITE], [-2, ey + 1, DARK], [-3, ey, WHITE], [-2, ey, WHITE]]);
       case 'fierce': return mirror([[-4, ey + 3, DARK], [-3, ey + 3, DARK], [-2, ey + 2, DARK], [-3, ey + 1, DARK], [-2, ey + 1, WHITE], [-3, ey, DARK], [-2, ey, DARK]]);
+      case 'smug': return [
+        [-4, ey + 2, DARK], [-3, ey + 2, DARK], [-2, ey + 2, DARK], [-3, ey + 1, WHITE], [-2, ey + 1, DARK], [-3, ey, DARK], [-2, ey, DARK],
+        [1, ey + 3, DARK], [2, ey + 3, DARK], [1, ey + 2, DARK], [2, ey + 2, DARK], [3, ey + 2, DARK], [1, ey + 1, WHITE], [2, ey + 1, DARK], [1, ey, DARK], [2, ey, DARK],
+      ];
       case 'blink': return mirror([[-3, ey, DARK], [-2, ey, DARK]]);
       default: return mirror(eyeOpen(ey));
     }
@@ -255,15 +260,13 @@
       case 'dizzy': return [[-2, my, DARK], [-1, my + 1, DARK], [0, my, DARK], [1, my + 1, DARK], [1, my, TONGUE]];
       case 'panic': return [[-2, my + 1, DARK], [-1, my + 1, DARK], [0, my + 1, DARK], [1, my + 1, DARK], [-2, my, DARK], [-1, my, TONGUE], [0, my, TONGUE], [1, my, DARK]];
       case 'fierce': return [[-2, my + 1, DARK], [-1, my + 1, DARK], [0, my + 1, DARK], [1, my + 1, DARK], [-2, my, WHITE], [-1, my, DARK], [0, my, DARK], [1, my, WHITE]];
+      case 'smug': return [[-2, my, DARK], [-1, my, DARK], [0, my + 1, DARK], [1, my + 1, DARK]];
       default: return [[-2, my, DARK], [-1, my, DARK], [0, my, DARK], [1, my, DARK]];
     }
   }
   function fxFor(e, _ey, my) {
     if (e === 'happy' || e === 'wink') {
       return mirror([[-4, my + 2, BLUSH], [-3, my + 2, BLUSH]]);
-    }
-    if (e === 'panic') {
-      return [[-4, my + 3, SHINE], [-4, my + 2, SHINE], [-3, my + 2, WHITE]];
     }
     if (e === 'fierce') {
       return mirror([[-4, my + 2, HEAT], [-3, my + 2, HEAT]]);
