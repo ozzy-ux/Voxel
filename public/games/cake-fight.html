@@ -167,7 +167,7 @@ const sun=new THREE.DirectionalLight(0xFFFFFF,.55);sun.position.set(-50,110,70);
 
 function layout(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);D=Math.max(84,104/(.65*camera.aspect));}
 function scr(x,y,z){V.set(x,y,z).project(camera);return[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight];}
-function aim(){camTgt.set((R()-.5)*shake,0,2+(R()-.5)*shake);camera.position.copy(camTgt).addScaledVector(CAMDIR,D);camera.lookAt(camTgt);camera.updateMatrixWorld();}
+function aim(){camTgt.set(0,0,2);camera.position.copy(camTgt).addScaledVector(CAMDIR,D);camera.lookAt(camTgt);camera.updateMatrixWorld();}
 
 /* ---------- static world (single merged mesh + ground) ---------- */
 (function(){
@@ -448,7 +448,6 @@ function hitF(e,s){
   if(s.from&&s.from.alive)s.from.smugT=.95;
   burst(e.x,4.5,e.z,mega?24:16,[0xFFF6F8,col,0xFFFFFF],mega?34:30);burst(e.x,8,e.z,mega?16:10,[col,0xFFF6F8,0xFFD23F],18);
   decal(e.x+s.ux*2,e.z+s.uz*2,mega?3.1:2.4,col);decal(e.x-s.ux*1.5+(R()-.5)*3,e.z-s.uz*1.5+(R()-.5)*3,1.5,col);
-  shake=Math.max(shake,mega?3.2:2.4);ts=mega?.24:.28;
   e.cr.forEach((m,i)=>m.visible=i===e.got-1);
   if(e.cake>=0){e.cake=-1;e.hold=false;burst(e.x,3,e.z,8,[CK[0],0xF6D49A],18);}
   if(mega){
@@ -481,7 +480,7 @@ function updCakes(dt){
     c.age+=dt;
     if(!c.landed){
       c.vy-=70*dt;c.y+=c.vy*dt;c.ry+=dt*7;
-      if(c.y<=.4){c.y=.4;c.landed=true;c.age=0;burst(c.x,1,c.z,5,[0xFFFFFF,CK[c.col]],12);shake=Math.max(shake,.4);SFX.land();}
+      if(c.y<=.4){c.y=.4;c.landed=true;c.age=0;burst(c.x,1,c.z,5,[0xFFFFFF,CK[c.col]],12);SFX.land();}
       return;
     }
     c.ry+=dt*1.6;
@@ -717,8 +716,8 @@ function intro(){showPanel('Cake Fight','Use WASD / Arrows (or drag stick) to ru
 function start(){if(mode!=='menu')return;panel.hidden=true;fighters.forEach(f=>f.score=0);newRound(false);}
 
 function tick(ms){
-  const dt=Math.min((ms-last)/1000||0,.05);last=ms;clock+=dt;ts=Math.min(1,ts+dt*1.3);
-  const sd=dt*ts;shake*=Math.exp(-9*dt);if(shake<.05)shake=0;
+  const dt=Math.min((ms-last)/1000||0,.05);last=ms;clock+=dt;ts=1;shake=0;
+  const sd=dt;
   if(mode==='count'){ct-=dt;const n=Math.ceil(ct);if(n!==shown&&n>=1){shown=n;showBig(n);SFX.tick();}if(ct<=0){mode='play';mt=0;showBig('FIGHT!');SFX.go();}}
   if(mode==='play'||mode==='over')mt+=sd;
   if(mode==='play'){

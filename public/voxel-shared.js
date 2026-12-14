@@ -741,24 +741,25 @@
     anim.walkPhase += dt * ((o.strideBase || 5.5) + spd * (o.strideScale || 0.22));
     const sn = Math.sin(anim.walkPhase);
     const ab = Math.abs(sn);
-    const legAmp = (o.legAmp !== undefined ? o.legAmp : 1.1) * (0.35 + 0.65 * Math.min(1, spN * 1.2));
-    const armAmp = (o.armAmp !== undefined ? o.armAmp : 0.85) * (0.35 + 0.65 * Math.min(1, spN * 1.2));
-    const armBase = o.armBase !== undefined ? o.armBase : (-0.55 - 0.55 * spN);
-    const twistAmp = o.twistAmp !== undefined ? o.twistAmp : 0.16;
-    out.sy = 0.94 - 0.04 * spN;
-    out.sz = 1.04 + 0.08 * spN;
-    out.lean = (o.leanBase !== undefined ? o.leanBase : 0.25) + (o.leanGain !== undefined ? o.leanGain : 0.45) * spN;
+    const legAmp = (o.legAmp !== undefined ? o.legAmp : 1.08) * (0.35 + 0.65 * Math.min(1, spN * 1.2));
+    const armAmp = (o.armAmp !== undefined ? o.armAmp : 0.95) * (0.35 + 0.65 * Math.min(1, spN * 1.2));
+    const armBase = o.armBase !== undefined ? o.armBase : (-0.12 - 0.16 * spN);
+    const twistAmp = o.twistAmp !== undefined ? o.twistAmp : 0.14;
+    out.sy = 0.96 - 0.03 * spN;
+    out.sz = 1.03 + 0.05 * spN;
+    out.lean = (o.leanBase !== undefined ? o.leanBase : 0.09) + (o.leanGain !== undefined ? o.leanGain : 0.14) * spN;
     out.legL_x = sn * legAmp;
     out.legR_x = -sn * legAmp;
     out.armL_x = armBase - sn * armAmp;
     out.armR_x = armBase + sn * armAmp;
-    out.armL_z = o.armOut !== undefined ? o.armOut : 0.42;
+    out.armL_z = o.armOut !== undefined ? o.armOut : 0.46;
     out.armR_z = out.armL_z;
     out.bodyYaw = -sn * twistAmp;
-    out.bodyRoll = sn * 0.07;
-    out.bodyY = ab * (o.bounceAmp !== undefined ? o.bounceAmp : 1.7);
-    out.headYaw = sn * twistAmp * 0.55;
-    out.headRoll = -sn * 0.065;
+    out.bodyRoll = sn * 0.055;
+    out.bodyY = ab * (o.bounceAmp !== undefined ? o.bounceAmp : 1.25);
+    out.headYaw = sn * twistAmp * 0.4;
+    out.headPitch = o.headPitch !== undefined ? o.headPitch : (-out.lean * 0.85 + ab * 0.025);
+    out.headRoll = -sn * 0.045;
     return out;
   }
 

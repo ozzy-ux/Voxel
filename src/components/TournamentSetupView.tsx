@@ -313,11 +313,11 @@ export function TournamentSetupView({
             </div>
           </div>
 
-          {/* 11-Game Poster Grid */}
+          {/* 10-Game Poster Grid */}
           <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-2 pt-1">
             <div
               className={[
-                'grid grid-cols-6 auto-rows-max',
+                'grid grid-cols-5 auto-rows-max',
                 isCompact ? 'gap-2' : 'gap-3 sm:gap-4',
               ].join(' ')}
             >

@@ -22,7 +22,7 @@
 <script src="../voxel-shared.js"></script>
 <script>
 (function(){
-const VS=window.VoxelShared,{ZCOL,PIVOT,PARENT,ANIMALS,EXPR_LABELS:EXPRS,BLINKS,ZPX,eyesFor,mouthFor,fxFor,buildRig:build,hash3:hash,buildGeo}=VS;
+const VS=window.VoxelShared,{ZCOL,PIVOT,PARENT,ANIMALS,EXPR_LABELS:EXPRS,BLINKS,ZPX,eyesFor,mouthFor,fxFor,buildRig:build,hash3:hash,buildGeo,createRigAnim,defaultPoseTarget,poseIdle,poseWin,stepRigAnim}=VS;
 const R=Math.random,$=id=>document.getElementById(id),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -309,16 +309,18 @@ function mkFighter(ai,k){
   const hubId=HUB_IDS[k];
   const hatId=(hubCfg&&window.PartyBridge)?PartyBridge.getPlayerHat(hubCfg,hubId):'none';
   const hatMesh=(window.PartyBridge&&hatId!=='none')?PartyBridge.attachHat(THREE,g.head,a.name,hatId,null):null;
+  const ph=R()*6;
   return {
     k,hubId,humanIdx:isHum?k:-1,ai:!isHum,name:a.name,idle:a.expr||'neutral',
     col,hex:'#'+col.toString(16).padStart(6,'0'),
     root,g,eyes,mouth,fx,zz,hatMesh,sh,tag,
     expr:null,blinking:0,blinkIn:2,
-    score:0,floors:0,stepCount:0,combo:0,alive:true,win:false,
+    score:0,floors:0,stepCount:0,combo:0,alive:true,win:false,leaderLag:false,
     cx:LANE_X[k],tw:BASE_W,topY:0,x:LANE_X[k],y:0,vy:0,vx:0,vz:0,onGround:true,jumpBuf:0,
-    stack:[],blk:null,nextIn:0,
+    stack:[],blk:null,nextIn:0,ph,
     skill:0.55+R()*0.35,botTargetDist:0,
-    c:{sy:1,sx:1,az:0.15,ax:0,by:0}
+    q:0,qv:0,perfT:0,expandT:0,sliceT:0,sliceDir:0,
+    c:createRigAnim(ph),tgt:defaultPoseTarget()
   };
 }
 
@@ -329,14 +331,16 @@ function clearFighterTower(f){
 
 function resetFighter(f){
   clearFighterTower(f);
-  f.alive=true;f.win=false;f.floors=0;f.stepCount=0;f.combo=0;
+  f.alive=true;f.win=false;f.leaderLag=false;f.floors=0;f.stepCount=0;f.combo=0;
   f.cx=LANE_X[f.k];f.tw=BASE_W;f.topY=0;
   f.x=f.cx;f.y=0;f.vy=0;f.vx=0;f.vz=0;f.onGround=true;f.jumpBuf=0;
   f.nextIn=0.35+f.k*0.04;
+  f.q=0;f.qv=0;f.perfT=0;f.expandT=0;f.sliceT=0;f.sliceDir=0;
+  Object.assign(f.c,defaultPoseTarget(),{walkPhase:0});
+  Object.assign(f.tgt,defaultPoseTarget());
   f.root.visible=true;f.root.scale.setScalar(CHAR_SCA);
   f.root.position.set(f.x,f.y,0);f.root.rotation.set(0,0,0);
   f.sh.visible=true;f.sh.position.set(f.cx,0.04,0);f.sh.scale.setScalar(1);
-  f.c={sy:1,sx:1,az:0.15,ax:0,by:0};
   setExpr(f,f.idle);
 }
 
@@ -379,7 +383,7 @@ function triggerJump(f){
   if(!f||!f.alive||mode!=='play')return;
   if(f.onGround){
     f.vy=JUMP_V;f.onGround=false;f.jumpBuf=0;
-    f.c.sy=1.22;f.c.sx=0.84;
+    f.qv=-13;
     if(!f.ai)SFX.jump();
     if(hint&&!hint.hidden&&!f.ai){
       hint.classList.add('off');
@@ -484,7 +488,8 @@ function lockBlockAndCheckSlice(f,blk){
       resizeBlockGroup(blk.mesh,f.tw,blk.h,blk.isDouble);
       expanded=true;
     }
-    setExpr(f,'happy');
+    if(expanded){f.expandT=0.55;f.qv=10;}
+    else{f.perfT=0.45;f.qv=11;}
     if(!f.ai)SFX.perf(f.combo);
     const ring=new THREE.Mesh(ringGeo,MT(expanded?0x38BDF8:0xFFD426));
     ring.position.set(f.cx,f.topY+blk.h+0.06,0);
@@ -510,6 +515,7 @@ function lockBlockAndCheckSlice(f,blk){
 
     f.cx=newCx;
     f.tw=newW;
+    f.sliceT=0.36; f.sliceDir=cutDir; f.qv=15;
     if(!f.ai)SFX.slice();
     popTxt('SLICED!',cutX,f.topY+blk.h+2.6,0,'#FB923C');
   }
@@ -517,9 +523,8 @@ function lockBlockAndCheckSlice(f,blk){
   f.topY+=blk.h;
   f.y=f.topY;f.vy=0;f.onGround=true;f.jumpBuf=0;
   f.floors+=blk.isDouble?2:1;
-  f.c.sy=0.76;f.c.sx=1.18;
   if(diff>PERFECT_EPS&&!f.ai)SFX.land();
-  f.stack.push({mesh:blk.mesh,y:f.topY-blk.h});
+  f.stack.push({mesh:blk.mesh,y:f.topY-blk.h,popT:0.24});
   f.blk=null;
   f.nextIn=Math.max(0.14,0.32-f.floors*0.005);
 
@@ -534,6 +539,7 @@ function lockBlockAndCheckSlice(f,blk){
 function finishRoundWithWinner(winner){
   mode='over';mt=0;
   if(winner){
+    winner.y=winner.topY;winner.vy=0;winner.onGround=true;
     winner.score++;winner.win=true;setExpr(winner,'happy');
     popTxt('CROWN!',winner.x,winner.y+5.5,0,'#FFD426');
   }
@@ -576,47 +582,115 @@ function intro(){
 }
 
 function animateFighter(f,dt,t){
-  const c=f.c;
+  const c=f.c,g=f.g,tgt=f.tgt;
+  Object.assign(tgt,defaultPoseTarget());
+  f.perfT=Math.max(0,f.perfT-dt);
+  f.expandT=Math.max(0,f.expandT-dt);
+  f.sliceT=Math.max(0,f.sliceT-dt);
+
   if(!f.alive){
     f.vy-=48*dt;
     f.x+=f.vx*dt;f.y+=f.vy*dt;
+    tgt.armL_z=2.4+Math.sin(t*28+f.ph)*0.45;
+    tgt.armR_z=2.4-Math.sin(t*28+f.ph)*0.45;
+    tgt.armL_x=Math.sin(t*24+f.ph)*1.1;
+    tgt.armR_x=-Math.sin(t*24+f.ph)*1.1;
+    tgt.legL_x=Math.sin(t*30+f.ph)*1.25;
+    tgt.legR_x=-Math.sin(t*30+f.ph)*1.25;
+    tgt.headRoll=Math.sin(t*20+f.ph)*0.32;
+    if(f.expr!=='panic')setExpr(f,'panic');
+    stepRigAnim(c,g,tgt,dt,26);
     f.root.position.set(f.x,f.y,f.vz);
     f.root.rotation.z+=dt*6.5*(f.vx>=0?-1:1);
     f.root.rotation.x+=dt*3.5;
+    f.root.scale.setScalar(CHAR_SCA);
     f.sh.visible=false;
     return;
   }
 
+  let ex=f.idle,hop=0,rate=18,spin=0;
   // Smooth horizontal shift toward remaining platform center after a slice
   f.x+=(f.cx-f.x)*Math.min(1,16*dt);
-  c.sy+=(1-c.sy)*Math.min(1,14*dt);
-  c.sx+=(1-c.sx)*Math.min(1,14*dt);
-
-  f.root.position.set(f.x,f.y,0);
-  f.root.scale.set(CHAR_SCA*c.sx,CHAR_SCA*c.sy,CHAR_SCA*c.sx);
-  f.root.rotation.set(0,0,0);
-
-  // Arm & leg pose
-  const air=!f.onGround;
-  f.g.armL.rotation.z=air?-0.95:Math.sin(t*4+f.k)*0.08-0.15;
-  f.g.armR.rotation.z=air?0.95:-Math.sin(t*4+f.k)*0.08+0.15;
-  f.g.legL.rotation.x=air?0.45:0;
-  f.g.legR.rotation.x=air?-0.45:0;
 
   if(f.win){
-    f.root.position.y=f.topY+Math.abs(Math.sin(t*8))*1.2;
-    f.g.armL.rotation.z=-2.2;f.g.armR.rotation.z=2.2;
+    poseWin(c,tgt,t);
+    tgt.legSpread=0.14;
+    hop=Math.abs(Math.sin(t*5.8))*1.5;
+    ex='happy';rate=20;
+  }else if(!f.onGround){
+    const lookSign=f.blk?cl((f.blk.x-f.x)/6,-1,1):0;
+    if(f.vy>8){
+      tgt.sy=1.14;tgt.sz=0.9;tgt.lean=-0.14;
+      tgt.armL_z=2.15;tgt.armR_z=2.15;tgt.armL_x=-0.35;tgt.armR_x=-0.35;
+      tgt.legL_x=0.65;tgt.legR_x=-0.55;tgt.headPitch=-0.18;
+      tgt.headYaw=lookSign*0.45;
+      ex=(f.blk&&f.blk.isDouble)?'fierce':'surprised';rate=26;
+    }else{
+      tgt.sy=0.98;tgt.sz=1.02;tgt.lean=0.14;
+      tgt.armL_z=1.65+Math.sin(t*14)*0.22;tgt.armR_z=1.65-Math.sin(t*14)*0.22;
+      tgt.legL_x=-0.35;tgt.legR_x=-0.35;tgt.legSpread=0.14;tgt.headPitch=0.2;
+      tgt.headYaw=lookSign*0.5;
+      ex=(f.blk&&f.blk.isDouble)?'fierce':'happy';rate=22;
+    }
+  }else if(f.sliceT>0){
+    const sp=Math.sin((f.sliceT/0.36)*Math.PI);
+    tgt.bodyRoll=f.sliceDir*0.28*sp;tgt.lean=0.18*sp;
+    tgt.armL_z=1.7+sp*0.6;tgt.armR_z=1.7+sp*0.6;
+    tgt.legSpread=0.22;tgt.headYaw=cl(-f.sliceDir*0.65,-0.8,0.8);
+    ex='surprised';rate=28;
+  }else if(f.expandT>0){
+    const ep=f.expandT/0.55;
+    hop=Math.sin(ep*Math.PI)*1.1;
+    tgt.armL_z=2.45;tgt.armR_z=2.45;
+    tgt.armL_x=-0.35+Math.sin(t*20)*0.3;tgt.armR_x=-0.35-Math.sin(t*20)*0.3;
+    tgt.legSpread=0.16;
+    ex='smug';rate=26;
+  }else if(f.perfT>0){
+    tgt.armR_z=2.35;tgt.armR_x=-0.45+Math.sin(t*18)*0.25;
+    tgt.armL_z=0.55;tgt.bodyYaw=-0.18;tgt.headRoll=0.12;
+    ex='smug';rate=26;
+  }else{
+    poseIdle(c,tgt,t,dt,{baseY:0.14,breathAmp:0.22,armOut:0.95,lookAmp:0.24});
+
+    // Narrow tower teetering balance
+    if(f.tw<2.4){
+      const narrow=cl((2.4-f.tw)/1.8,0,1);
+      const sway=Math.sin(t*(7+narrow*6)+f.ph);
+      tgt.bodyRoll+=sway*(0.14+narrow*0.18);
+      tgt.armL_z=1.35+narrow*0.85+Math.sin(t*11+f.ph)*0.22;
+      tgt.armR_z=1.35+narrow*0.85-Math.sin(t*11+f.ph)*0.22;
+      tgt.legSpread=0.1+narrow*0.12;
+      if(narrow>0.45)ex='panic';
+    }
+
+    // Leader lag warning panic
+    if(f.leaderLag){
+      tgt.armL_z=Math.max(tgt.armL_z,1.9+Math.sin(t*18)*0.25);
+      tgt.armR_z=Math.max(tgt.armR_z,1.9-Math.sin(t*18)*0.25);
+      tgt.bodyY+=Math.sin(t*22+f.ph)*0.12;
+      ex='panic';
+    }
+
+    // Track incoming block + crouch anticipation right before jump
+    if(mode==='play'&&f.blk){
+      const lookSign=cl((f.blk.x-f.x)/6,-1,1);
+      tgt.headYaw=lookSign*0.65;
+      tgt.bodyYaw+=lookSign*0.14;
+      const dist=(f.cx-f.blk.x)*f.blk.dir;
+      if(dist>-0.5&&dist<5.5){
+        const prep=cl(1-Math.max(0,dist)/5.5,0,1);
+        tgt.sy-=0.14*prep;tgt.sz+=0.1*prep;tgt.lean+=0.24*prep;
+        tgt.bodyY-=0.65*prep;tgt.legSpread=Math.max(tgt.legSpread,0.18*prep);
+        rate=24;
+      }
+      if(f.blk.isDouble&&ex===f.idle)ex='fierce';
+    }
   }
 
-  // Shadow tracks tower top directly under character
-  f.sh.visible=true;
-  const airGap=Math.max(0,f.y-f.topY);
-  f.sh.position.set(f.x,f.topY+0.05,0);
-  const shScale=(f.tw/BASE_W)*Math.max(0.45,1-airGap*0.1);
-  f.sh.scale.setScalar(shScale);
+  if(f.expr!==ex)setExpr(f,ex);
 
   // Blinking & sleepy Zzz
-  if(BLINKS[f.expr]&&!f.blinking&&(f.blinkIn-=dt)<=0){
+  if(BLINKS[f.expr]&&f.expr===f.idle&&!f.blinking&&(f.blinkIn-=dt)<=0){
     f.blinking=0.1;f.blinkIn=2+R()*3;
     f.eyes[f.expr].visible=false;f.eyes.blink.visible=true;
   }else if(f.blinking>0&&(f.blinking-=dt)<=0){
@@ -626,6 +700,21 @@ function animateFighter(f,dt,t){
     const on=f.expr==='sleepy'&&f.onGround;f.zz.visible=on;
     if(on){const p=(t*0.55+f.k*0.2)%1;f.zz.position.set(4.5+p*3,20+p*5,2);f.zz.scale.setScalar(0.6+p*0.4);}
   }
+
+  stepRigAnim(c,g,tgt,dt,rate);
+  f.qv+=(-160*f.q-11*f.qv)*dt;f.q+=f.qv*dt;
+
+  f.root.position.set(f.x,f.y+hop,0);
+  f.root.rotation.set(0,spin,0);
+  const sy=Math.max(0.4,c.sy*(1-0.45*f.q)),sz=Math.max(0.4,c.sz*(1+0.25*f.q)),sx=1/Math.sqrt(sy*sz);
+  f.root.scale.set(CHAR_SCA*sx,CHAR_SCA*sy,CHAR_SCA*sz);
+
+  // Shadow tracks tower top directly under character
+  f.sh.visible=true;
+  const airGap=Math.max(0,f.y-f.topY+hop);
+  f.sh.position.set(f.x,f.topY+0.05,0);
+  const shScale=(f.tw/BASE_W)*Math.max(0.45,1-airGap*0.1);
+  f.sh.scale.setScalar(shScale);
 }
 
 function step(dt,t){
@@ -639,6 +728,18 @@ function step(dt,t){
     if(clObj.g.position.x<-55)clObj.g.position.x=55;
   });
 
+  // Animate block landing pop
+  fighters.forEach(f=>{
+    for(let i=0;i<f.stack.length;i++){
+      const sb=f.stack[i];
+      if(sb.popT>0){
+        sb.popT=Math.max(0,sb.popT-dt);
+        const s=sb.popT>0?Math.sin((sb.popT/0.24)*Math.PI):0;
+        sb.mesh.scale.set(1+0.12*s,1-0.18*s,1+0.12*s);
+      }
+    }
+  });
+
   if(mode==='count'){
     ct-=dt;const n=Math.ceil(ct);
     if(n!==shown&&n>0){shown=n;SFX.cd(440+(3-n)*90);showBig(n);}
@@ -650,6 +751,7 @@ function step(dt,t){
     fighters.forEach(f=>{
       if(!f.alive)return;
 
+      f.leaderLag=(leaderTopY-f.topY>FALL_OUT_DROP-3.5);
       if(f.jumpBuf>0)f.jumpBuf-=dt;
 
       // Vertical jump gravity

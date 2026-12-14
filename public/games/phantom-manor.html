@@ -27,7 +27,7 @@
 <script src="../voxel-shared.js"></script>
 <script>
 (function(){
-const VS=window.VoxelShared,{ZCOL,PIVOT,PARENT,ANIMALS,EXPR_LABELS:EXPRS,BLINKS,ZPX,eyesFor,mouthFor,fxFor,buildRig:build,hash3:hash}=VS;
+const VS=window.VoxelShared,{ZCOL,PIVOT,PARENT,ANIMALS,EXPR_LABELS:EXPRS,BLINKS,ZPX,eyesFor,mouthFor,fxFor,buildRig:build,hash3:hash,createRigAnim,defaultPoseTarget,poseIdle,poseRun,poseStun,poseWin,stepRigAnim}=VS;
 const cube=new THREE.BoxGeometry(1,1,1), plate=new THREE.BoxGeometry(1,1,0.28), zGeo=new THREE.BoxGeometry(0.92,0.92,0.92);
 const M4=new THREE.Matrix4(), COL=new THREE.Color();
 
@@ -58,7 +58,7 @@ function setExpr(a,e){
 }
 
 /* ================= PHANTOM MANOR (HAUNTED COURTYARD) ================= */
-const SC=.37, HALF_W=25, HALF_D=18, PSP=19.5, GH_SP=23.5, JUMP_V=26.5, GRAV=72, WINS=3, HUB_IDS=['p1','p2','bot1','bot2'];
+const SC=.37, HALF_W=25, HALF_D=18, PSP=19.5, GH_SP=23.5, WINS=3, HUB_IDS=['p1','p2','bot1','bot2'];
 const targetWins=()=>window.PartyBridge&&PartyBridge.inHub?1:WINS;
 const R=Math.random, wr=a=>Math.atan2(Math.sin(a),Math.cos(a)), $=id=>document.getElementById(id), cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -78,7 +78,7 @@ scene.fog=new THREE.Fog(0x110D22,180,450);
 
 const camera=new THREE.PerspectiveCamera(36,1,1,1200);
 const CAMDIR=new THREE.Vector3(0,.62,.785).normalize(), camTgt=new THREE.Vector3(), V=new THREE.Vector3();
-scene.add(new THREE.HemisphereLight(0x8B7CF6,0x141026,.68));
+const hemi=new THREE.HemisphereLight(0x8B7CF6,0x141026,.68); scene.add(hemi);
 const moon=new THREE.DirectionalLight(0xC7D2FE,.55); moon.position.set(-45,105,65); scene.add(moon);
 
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),new THREE.MeshLambertMaterial({color:0x131B26}));
@@ -201,8 +201,9 @@ function spawnNpcGhost(x,z,sp){
   aura.rotation.x=-Math.PI/2; aura.position.y=-1.2;
   grp.add(body,aura);
   grp.position.set(x,1.4,z);
+  grp.scale.setScalar(.05);
   scene.add(grp);
-  const g={grp,x,z,vx:0,vz:0,h:Math.atan2(-x,-z),sp,recoil:.65,ph:R()*6,idx:npcGhosts.length};
+  const g={grp,body,aura,x,z,vx:0,vz:0,h:Math.atan2(-x,-z),sp,recoil:.65,spawnT:.45,ph:R()*6,idx:npcGhosts.length};
   npcGhosts.push(g);
   burst(x,3.5,z,14,[0x67E8F9,0xFFFFFF,0x34D399],16);
   return g;
@@ -252,9 +253,11 @@ function mk(ai,k){
   const hatId=(hubCfg&&window.PartyBridge)?PartyBridge.getPlayerHat(hubCfg,hubId):'none';
   const hatMat=hatId!=='none'?new THREE.MeshLambertMaterial({vertexColors:true}):null;
   const hatMesh=(hatMat&&window.PartyBridge)?PartyBridge.attachHat(THREE,g.head,a.name,hatId,hatMat):null;
+  const ph=R()*6;
   return {k,zz,hatMat,hatMesh,st:0,name:a.name,idle:a.expr||'neutral',col,hex:'#'+col.toString(16).padStart(6,'0'),root,g,fmat,eyes,mouth,fx,sh,tag,expr:null,blinking:0,blinkIn:2,bl:0,score:0,ai:!isHum,humanIdx:isHum?k:-1,hubId,
-    sp:16.5+R()*2.8,err:.08+R()*.1,ph:R()*6,rp:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,kx:0,kz:0,h:0,alive:true,ghost:false,win:false,stun:0,inv:0,spookCd:0,jBuf:0,
-    aiT:0,tx:0,tz:0,c:{sy:1,sz:1,lean:0,ax:0,az:1.2,rw:0,by:0}};
+    sp:16.5+R()*2.8,err:.08+R()*.1,ph,rp:0,x:0,y:0,z:0,vx:0,vz:0,kx:0,kz:0,h:0,alive:true,ghost:false,win:false,stun:0,inv:0,spookCd:0,dashBuf:0,
+    transformT:0,dashT:0,recoilT:0,spookT:0,spin:0,q:0,qv:0,
+    aiT:0,tx:0,tz:0,ax:0,az:0,c:createRigAnim(ph),tgt:defaultPoseTarget()};
 }
 const face=(f,e)=>{if(f.expr!==e)setExpr(f,e);};
 
@@ -279,13 +282,15 @@ function setGhostMode(f,on){
 
 function reset(f,x,z){
   setGhostMode(f,false);
-  Object.assign(f,{x,z,y:0,vx:0,vz:0,vy:0,kx:0,kz:0,h:Math.atan2(-x,-z),win:false,stun:0,inv:0,spookCd:0,jBuf:0,aiT:R()*.15,tx:x,tz:z});
+  Object.assign(f,{x,z,y:0,vx:0,vz:0,kx:0,kz:0,h:Math.atan2(-x,-z),win:false,stun:0,inv:0,spookCd:0,dashBuf:0,transformT:0,dashT:0,recoilT:0,spookT:0,spin:0,q:0,qv:0,aiT:R()*.12,tx:x,tz:z,ax:Math.sin(Math.atan2(-x,-z)),az:Math.cos(Math.atan2(-x,-z))});
+  Object.assign(f.c,defaultPoseTarget(),{walkPhase:0});
+  Object.assign(f.tgt,defaultPoseTarget());
   f.root.visible=true; f.root.rotation.set(0,0,0); f.sh.visible=true; face(f,f.idle);
 }
 
 function infectPlayer(lv,gh){
   if(!lv.alive||lv.ghost||lv.inv>0||lv.win)return;
-  setGhostMode(lv,true); lv.inv=.9; lv.stun=.35;
+  setGhostMode(lv,true); lv.inv=.95; lv.stun=.48; lv.transformT=.48; lv.qv=-11;
   if(gh)gh.recoil=.75;
   SFX.possess(); shake=Math.max(shake,3.2); ts=.4;
   burst(lv.x,4,lv.z,22,[0x34D399,0x67E8F9,0xFFFFFF],24);
@@ -332,87 +337,140 @@ function updHud(){
   }
 }
 
-/* ---------- Action (Jump / Ghost Dash) ---------- */
+/* ---------- Action (Ghost Dash) ---------- */
 function doAction(f){
-  if(f.win||f.stun>0)return;
-  f.jBuf=0;
-  if(f.ghost){
-    if(f.spookCd>0)return;
-    f.spookCd=1.05;
-    const dx=Math.sin(f.h), dz=Math.cos(f.h);
-    f.kx+=dx*34; f.kz+=dz*34;
-    burst(f.x,2.5,f.z,8,[0x67E8F9,0xFFFFFF],14);
-    if(!f.ai)SFX.ghostDash();
-    return;
-  }
-  if(f.y>.05)return;
-  f.vy=JUMP_V;
-  burst(f.x,.3,f.z,5,[0xFFFFFF,0xFDE047],8);
-  if(!f.ai)SFX.jump();
+  if(!f.ghost||f.win||f.stun>0)return;
+  f.dashBuf=0;
+  if(f.spookCd>0)return;
+  f.spookCd=1.05;
+  f.dashT=.34;
+  f.qv=8;
+  const dx=Math.sin(f.h), dz=Math.cos(f.h);
+  f.kx+=dx*34; f.kz+=dz*34;
+  burst(f.x,2.5,f.z,8,[0x67E8F9,0xFFFFFF],14);
+  if(!f.ai)SFX.ghostDash();
 }
 
-/* ---------- AI (Living flees all ghosts & dodges around gravestones; Ghosts hunt survivors!) ---------- */
+/* ---------- AI (Committed 16-direction obstacle-aware fleeing & smooth ghost chase) ---------- */
 function aiThink(f,dt){
   f.aiT-=dt;
   if(f.aiT>0)return;
-  f.aiT=.1+R()*.1;
+
+  if(mode!=='play'){f.tx=f.x;f.tz=f.z;f.ax=0;f.az=0;f.aiT=.15;return;}
 
   if(f.ghost){
+    f.aiT=.1+R()*.06;
     let tgt=null, bd=999;
     fighters.forEach(o=>{
-      if(!o.alive||o.ghost)return;
+      if(!o.alive||o.ghost||o.win)return;
       const d=Math.hypot(o.x-f.x,o.z-f.z);
       if(d<bd){bd=d;tgt=o;}
     });
     if(tgt){
+      const dx=tgt.x-f.x, dz=tgt.z-f.z, d=Math.hypot(dx,dz)||1;
+      f.ax=dx/d; f.az=dz/d;
       f.tx=tgt.x; f.tz=tgt.z;
       if(bd<9&&f.spookCd<=0&&R()>.35)doAction(f);
-    }
+    }else{f.ax=0;f.az=0;}
     return;
   }
 
-  // Living AI: repel from all NPC ghosts and player-ghosts + gently avoid corners
-  let rx=0, rz=0, closestG=999;
+  // Living AI: score 16 candidate escape directions with wall/gravestone lookahead & directional hysteresis
   const threats=[];
   npcGhosts.forEach(g=>threats.push(g));
   fighters.forEach(o=>{if(o.ghost)threats.push(o);});
 
+  let nearD=999;
   threats.forEach(g=>{
-    const dx=f.x-g.x, dz=f.z-g.z, d=Math.hypot(dx,dz)||.1;
-    if(d<closestG)closestG=d;
-    const w=1/(d*d+6);
-    rx+=(dx/d)*w*220; rz+=(dz/d)*w*220;
+    const d=Math.hypot(g.x-f.x,g.z-f.z);
+    if(d<nearD)nearD=d;
   });
 
-  // Wall & corner centering pull so bots kite around the courtyard instead of hugging corners
-  rx+=(-f.x/HALF_W)*1.6;
-  rz+=(-f.z/HALF_D)*1.6;
-  const rl=Math.hypot(rx,rz)||1;
-  const tx=f.x+(rx/rl)*12, tz=f.z+(rz/rl)*12;
-  f.tx=cl(tx,-HALF_W+3,HALF_W-3);
-  f.tz=cl(tz,-HALF_D+3,HALF_D-3);
-  if(closestG<5.5&&f.y<=.05&&R()>.65)doAction(f);
+  const curA=(Math.hypot(f.ax,f.az)>.1)?Math.atan2(f.ax,f.az):f.h;
+  let bestScore=-1e9, bestAx=Math.sin(curA), bestAz=Math.cos(curA);
+  const DIRS=16, look1=7.5, look2=14.5;
+  const maxX=HALF_W-3.0, maxZ=HALF_D-3.0;
+
+  for(let i=0;i<DIRS;i++){
+    const ang=(i/DIRS)*Math.PI*2;
+    const ux=Math.sin(ang), uz=Math.cos(ang);
+    const p1x=f.x+ux*look1, p1z=f.z+uz*look1;
+    const p2x=f.x+ux*look2, p2z=f.z+uz*look2;
+    let sc=0;
+
+    // Wall & corner avoidance so bots run cleanly along the fence instead of getting trapped
+    const ox1=Math.max(0,Math.abs(p1x)-maxX), oz1=Math.max(0,Math.abs(p1z)-maxZ);
+    const ox2=Math.max(0,Math.abs(p2x)-maxX), oz2=Math.max(0,Math.abs(p2z)-maxZ);
+    sc-=(ox1+oz1)*4.5+(ox2+oz2)*1.8;
+    sc-=Math.hypot(p2x/HALF_W,p2z/HALF_D)*1.4;
+
+    // Gravestone clearance along path
+    for(let j=0;j<props.length;j++){
+      const p=props[j];
+      const d1=Math.hypot(p1x-p.x,p1z-p.z);
+      const dm=Math.hypot(f.x+ux*4-p.x,f.z+uz*4-p.z);
+      const md=Math.min(d1,dm);
+      if(md<p.r+2.4)sc-=(p.r+2.4-md)*7.5;
+    }
+
+    // Threat clearance using predicted ghost positions
+    for(let j=0;j<threats.length;j++){
+      const g=threats[j];
+      const gx=g.x+(g.vx||0)*.42, gz=g.z+(g.vz||0)*.42;
+      const d0=Math.hypot(f.x-gx,f.z-gz);
+      const d1=Math.hypot(p1x-gx,p1z-gz);
+      const d2=Math.hypot(p2x-gx,p2z-gz);
+      const md=Math.min(d1,d2);
+      sc+=Math.min(22,md)*.95;
+      if(d1<d0&&d0<16)sc-=(d0-d1)*1.3;
+      if(md<6.5)sc-=(6.5-md)*5.0;
+    }
+
+    // Keep slight spacing from other survivors
+    for(let j=0;j<fighters.length;j++){
+      const o=fighters[j];
+      if(o===f||!o.alive||o.ghost)continue;
+      const d1=Math.hypot(p1x-o.x,p1z-o.z);
+      if(d1<7.5)sc-=(7.5-d1)*.85;
+    }
+
+    // Directional commitment bonus prevents micro-oscillation and back-and-forth staggering
+    sc+=Math.cos(wr(ang-curA))*(nearD<8.5?3.2:5.2);
+    sc+=Math.sin(ang+f.ph)*.35;
+
+    if(sc>bestScore){bestScore=sc;bestAx=ux;bestAz=uz;}
+  }
+
+  f.ax=bestAx; f.az=bestAz;
+  f.tx=f.x+bestAx*12; f.tz=f.z+bestAz*12;
+  f.aiT=nearD<9?(.16+R()*.08):(.26+R()*.14);
 }
 
 /* ---------- Movement & Physics ---------- */
 function step(f,dt){
-  f.inv-=dt; f.stun-=dt; f.spookCd=Math.max(0,f.spookCd-dt); f.jBuf=Math.max(0,f.jBuf-dt);
+  f.inv-=dt; f.stun-=dt;
+  f.spookCd=Math.max(0,f.spookCd-dt);
+  f.dashBuf=Math.max(0,f.dashBuf-dt);
+  f.transformT=Math.max(0,f.transformT-dt);
+  f.dashT=Math.max(0,f.dashT-dt);
+  f.recoilT=Math.max(0,f.recoilT-dt);
+  f.spookT=Math.max(0,f.spookT-dt);
 
-  if(f.jBuf>0&&!f.win&&f.stun<=0)doAction(f);
+  if(f.dashBuf>0&&f.ghost&&!f.win&&f.stun<=0)doAction(f);
+  if(f.ghost&&f.dashT>0&&R()<dt*28)burst(f.x,2.6,f.z,1,[0x67E8F9,0xE0F2FE],6);
 
-  if(f.stun>0||f.win){
+  if(f.stun>0||f.win||mode!=='play'){
     f.vx=0; f.vz=0;
   }else if(f.ai){
     aiThink(f,dt);
-    const dx=f.tx-f.x, dz=f.tz-f.z, d=Math.hypot(dx,dz);
-    const baseSp=f.ghost?GH_SP*.92:f.sp;
-    const s=d>1.2?baseSp*(f.y>.05?.82:1):0;
-    f.vx=d>1.2?dx/d*s:0; f.vz=d>1.2?dz/d*s:0;
+    const spTarget=f.ghost?GH_SP*.92:f.sp;
+    const k=1-Math.exp(-(f.ghost?9:7.5)*dt);
+    f.vx+=(f.ax*spTarget-f.vx)*k;
+    f.vz+=(f.az*spTarget-f.vz)*k;
   }else{
     const st=ctrl?ctrl.getStick(f.humanIdx):{m:0,a:0};
     const m=st.m<.12?0:Math.min(1,st.m/.72);
-    const baseSp=f.ghost?GH_SP:PSP;
-    const sp=baseSp*(f.y>.05?.84:1);
+    const sp=f.ghost?GH_SP:PSP;
     f.vx=Math.sin(st.a)*m*sp; f.vz=Math.cos(st.a)*m*sp;
   }
 
@@ -420,13 +478,8 @@ function step(f,dt){
   let nx=f.x+(f.vx+f.kx)*dt, nz=f.z+(f.vz+f.kz)*dt;
   f.kx*=kd; f.kz*=kd;
 
-  if(!f.ghost&&(f.y>0||f.vy!==0)){
-    f.vy-=GRAV*dt; f.y+=f.vy*dt;
-    if(f.y<=0){f.y=0;f.vy=0;}
-  }
-
-  // Collide with gravestone pedestals (living on ground only; ghosts float right through!)
-  if(!f.ghost&&f.y<2.8){
+  // Collide with gravestone pedestals (living only; ghosts float right through!)
+  if(!f.ghost){
     props.forEach(p=>{
       const dx=nx-p.x, dz=nz-p.z, d=Math.hypot(dx,dz);
       if(d<p.r+1.2&&d>.01){
@@ -450,14 +503,13 @@ function bumps(){
     // Ghosts don't collide with each other, only living<->living or ghost->living!
     if(a.ghost&&b.ghost)continue;
     if(!a.ghost&&!b.ghost){
-      if(Math.abs(a.y-b.y)>3)continue;
       const dx=b.x-a.x, dz=b.z-a.z, d=Math.hypot(dx,dz);
       if(d<3.2&&d>.01){
         const nx=dx/d, nz=dz/d, ov=(3.2-d)/2;
         a.x-=nx*ov; a.z-=nz*ov; b.x+=nx*ov; b.z+=nz*ov;
         const sa=Math.hypot(a.vx,a.vz), sb=Math.hypot(b.vx,b.vz);
-        if(sa>11&&sa>sb+2.5){b.kx+=nx*24;b.kz+=nz*24;SFX.bump();burst((a.x+b.x)/2,a.y+2,(a.z+b.z)/2,6,[0xFFFFFF,0xFACC15],12);}
-        else if(sb>11&&sb>sa+2.5){a.kx-=nx*24;a.kz-=nz*24;SFX.bump();burst((a.x+b.x)/2,b.y+2,(a.z+b.z)/2,6,[0xFFFFFF,0xFACC15],12);}
+        if(sa>11&&sa>sb+2.5){b.kx+=nx*24;b.kz+=nz*24;b.recoilT=.22;b.qv=9;SFX.bump();burst((a.x+b.x)/2,2,(a.z+b.z)/2,6,[0xFFFFFF,0xFACC15],12);}
+        else if(sb>11&&sb>sa+2.5){a.kx-=nx*24;a.kz-=nz*24;a.recoilT=.22;a.qv=9;SFX.bump();burst((a.x+b.x)/2,2,(a.z+b.z)/2,6,[0xFFFFFF,0xFACC15],12);}
       }
     }else{
       // Ghost-converted player catches living survivor -> infects them into a ghost too!
@@ -465,7 +517,7 @@ function bumps(){
       if(lv.inv>0||lv.win||gh.stun>0)continue;
       const dx=lv.x-gh.x, dz=lv.z-gh.z, d=Math.hypot(dx,dz);
       if(d<3.2&&d>.01){
-        gh.stun=.45;
+        gh.stun=.45; gh.spookT=.55; gh.qv=-8;
         infectPlayer(lv,null);
       }
     }
@@ -477,6 +529,7 @@ function stepNpcGhosts(dt){
   const ramp=1+Math.min(.38,mt*.016);
   npcGhosts.forEach((g,idx)=>{
     g.recoil=Math.max(0,g.recoil-dt);
+    g.spawnT=Math.max(0,g.spawnT-dt);
     let tgt=null, best=999;
     fighters.forEach(f=>{
       if(!f.alive||f.ghost)return;
@@ -503,8 +556,18 @@ function stepNpcGhosts(dt){
     const gsp=Math.hypot(g.vx,g.vz);
     if(gsp>1)g.h+=wr(Math.atan2(g.vx,g.vz)-g.h)*(1-Math.exp(-10*dt));
 
-    g.grp.position.set(g.x,1.4+Math.sin(clock*3.8+g.ph)*.65,g.z);
-    g.grp.rotation.set(cl(gsp*.018,0,.32),g.h,Math.sin(clock*4.2+g.ph)*.09);
+    const spP=1-g.spawnT/.45;
+    const spawnS=g.spawnT>0?(spP<.75?spP/.75*1.15:1.15-(spP-.75)/.25*.15):1;
+    const chaseBoost=best<9&&g.recoil<=0?1:0;
+    const recTilt=g.recoil>0?-.32*(g.recoil/.75):0;
+    const breath=Math.sin(clock*5.2+g.ph)*.05;
+    g.grp.position.set(g.x,1.4+Math.sin(clock*3.8+g.ph)*.65+(g.recoil>0?.8*(g.recoil/.75):0),g.z);
+    g.grp.rotation.set(cl(gsp*.02,0,.36)+chaseBoost*.12+recTilt,g.h,Math.sin(clock*4.2+g.ph)*.1);
+    g.grp.scale.set(spawnS*(1-breath*.5-chaseBoost*.05),spawnS*(1+breath+chaseBoost*.06),spawnS*(1-breath*.5+chaseBoost*.12));
+    if(g.aura){
+      const ap=1+Math.sin(clock*6+g.ph)*.14+chaseBoost*.12;
+      g.aura.scale.setScalar(ap);
+    }
 
     if(g.recoil<=0){
       fighters.forEach(f=>{
@@ -519,37 +582,124 @@ function stepNpcGhosts(dt){
 
 /* ---------- Poses ---------- */
 function pose(f,dt,t){
-  const c=f.c, g=f.g, T={sy:1,sz:1,lean:.04,ax:0,az:1.2,rw:0,by:0};
-  let ex=f.idle, hop=0; const sp=Math.hypot(f.vx,f.vz);
-  if(f.ghost){
-    ex='surprised'; T.az=2.3+Math.sin(t*6+f.ph)*.3; T.ax=-.7; T.lean=.32;
-    hop=1.6+Math.sin(t*4+f.ph)*.45;
-  }else if(f.win){T.az=2.6+Math.sin(t*7)*.3;T.by=1;ex='happy';hop=Math.abs(Math.sin(t*5.5))*2.6;}
-  else if(f.stun>0){ex='surprised';T.az=2.4;T.ax=-.6;T.lean=-.3;}
-  else if(f.y>.15){ex='surprised';T.az=2.1;T.ax=-1.5;T.sy=1.08;T.sz=.94;}
-  else if(sp>1.4){
-    f.rp+=dt*(8+sp*.42);
-    if(!f.ai&&mode==='play'){const s=Math.floor(f.rp/Math.PI);if(s!==f.st){f.st=s;SFX.run();}}
-    T.lean=.48;T.sy=.95;T.sz=1.05;T.az=.4;T.ax=-.9;T.rw=1;ex='happy';
-  }else T.by=Math.sin(t*3+f.ph)*.22;
+  const c=f.c, g=f.g, tgt=f.tgt;
+  Object.assign(tgt,defaultPoseTarget());
+  let ex=f.idle, hop=0, rate=18, tilt=0;
+  f.spin=0;
+  const sp=Math.hypot(f.vx,f.vz);
+
+  let threatDist=99, threatYaw=0, preyDist=99, preyYaw=0;
+  if(!f.ghost){
+    npcGhosts.forEach(ng=>{
+      const d=Math.hypot(ng.x-f.x,ng.z-f.z);
+      if(d<threatDist){threatDist=d;threatYaw=cl(wr(Math.atan2(ng.x-f.x,ng.z-f.z)-f.h),-.9,.9);}
+    });
+    fighters.forEach(o=>{
+      if(!o.ghost)return;
+      const d=Math.hypot(o.x-f.x,o.z-f.z);
+      if(d<threatDist){threatDist=d;threatYaw=cl(wr(Math.atan2(o.x-f.x,o.z-f.z)-f.h),-.9,.9);}
+    });
+  }else{
+    fighters.forEach(o=>{
+      if(!o.alive||o.ghost)return;
+      const d=Math.hypot(o.x-f.x,o.z-f.z);
+      if(d<preyDist){preyDist=d;preyYaw=cl(wr(Math.atan2(o.x-f.x,o.z-f.z)-f.h),-.85,.85);}
+    });
+  }
+
+  if(f.transformT>0){
+    const p=1-f.transformT/.48, ease=1-(1-p)*(1-p);
+    f.spin=Math.PI*2*ease;
+    hop=Math.sin(p*Math.PI*.68)*2.2;
+    tilt=-.22*Math.sin(p*Math.PI);
+    tgt.lean=-.48*(1-p*.4); tgt.headPitch=-.32;
+    tgt.headRoll=Math.sin(t*44+f.ph)*.32; tgt.bodyRoll=Math.cos(t*36+f.ph)*.18;
+    tgt.armL_z=2.45; tgt.armR_z=2.45; tgt.armL_x=-.5; tgt.armR_x=-.5;
+    ex=p<.55?'panic':'dizzy'; rate=28;
+  }else if(f.ghost){
+    if(mode==='over'){
+      hop=.7+Math.sin(t*2.4+f.ph)*.25;
+      tgt.lean=.16; tgt.armL_z=.85; tgt.armR_z=.85; tgt.headPitch=.24;
+      ex='dizzy'; rate=12;
+    }else if(f.dashT>0){
+      const dp=f.dashT/.34;
+      hop=1.85+Math.sin(dp*Math.PI)*.75;
+      tgt.lean=.75*Math.sin(dp*Math.PI*.8+.3);
+      tgt.sz=1.16; tgt.sy=.88;
+      tgt.armL_x=-2.25; tgt.armR_x=-2.25; tgt.armL_z=.28; tgt.armR_z=.28;
+      tgt.armL_y=.18; tgt.armR_y=-.18;
+      tgt.headPitch=-.24; tgt.headYaw=preyDist<18?preyYaw*.6:0;
+      ex='fierce'; rate=30;
+    }else if(f.spookT>0){
+      hop=2.1+Math.abs(Math.sin(t*8))*.85;
+      tgt.armL_z=2.45; tgt.armR_z=2.45;
+      tgt.armL_x=-.4+Math.sin(t*16)*.35; tgt.armR_x=-.4-Math.sin(t*16)*.35;
+      tgt.bodyYaw=Math.sin(t*10)*.22; tgt.headRoll=Math.sin(t*12)*.16;
+      ex='smug'; rate=24;
+    }else if(f.stun>0){
+      poseStun(c,tgt,t);
+      hop=1.5+Math.sin(t*5+f.ph)*.35;
+      ex='dizzy'; rate=22;
+    }else{
+      const spN=Math.min(1.15,sp/GH_SP);
+      hop=1.55+Math.sin(t*4.2+f.ph)*.45;
+      tgt.lean=.14+.34*spN;
+      tgt.bodyRoll=Math.sin(t*3.4+f.ph)*.12;
+      tgt.bodyYaw=Math.sin(t*2.5+f.ph)*.14;
+      if(preyDist<10){
+        tgt.armL_x=-1.65+Math.sin(t*10)*.18; tgt.armR_x=-1.65-Math.sin(t*10)*.18;
+        tgt.armL_z=.55; tgt.armR_z=.55;
+        tgt.headYaw=preyYaw*.8;
+        ex='fierce';
+      }else{
+        tgt.armL_z=1.85+Math.sin(t*5.5+f.ph)*.3; tgt.armR_z=1.85-Math.sin(t*5.5+f.ph)*.3;
+        tgt.armL_x=-.82-spN*.35+Math.sin(t*4.5+f.ph)*.25;
+        tgt.armR_x=-.82-spN*.35-Math.sin(t*4.5+f.ph)*.25;
+        tgt.headYaw=preyDist<22?preyYaw*.7:Math.sin(t*2+f.ph)*.2;
+        ex=preyDist<16?'fierce':'smug';
+      }
+      rate=16;
+    }
+  }else if(f.win){
+    poseWin(c,tgt,t); tgt.legSpread=.14; ex='happy';
+    hop=Math.abs(Math.sin(t*5.5))*2.6;
+  }else if(f.recoilT>0){
+    poseStun(c,tgt,t);
+    tgt.lean=-.38; tgt.headPitch=-.25; tgt.armL_z=2.1; tgt.armR_z=2.1;
+    ex='surprised'; rate=26;
+  }else if(sp>1.2){
+    poseRun(c,tgt,t,dt,{spd:sp,maxSpd:PSP*1.15,strideBase:7.2,strideScale:.4,legAmp:1.18,armAmp:1,bounceAmp:1.5});
+    if(!f.ai&&mode==='play'){const s=Math.floor(c.walkPhase/Math.PI);if(s!==f.st){f.st=s;SFX.run();}}
+    if(threatDist<13.5){
+      tgt.headYaw=threatYaw*.82; tgt.armL_z=.72; tgt.armR_z=.72;
+      ex='panic';
+    }else{
+      ex='happy';
+    }
+  }else{
+    poseIdle(c,tgt,t,dt,{baseY:.16,breathAmp:.24,armOut:1.1,lookAmp:.42});
+    if(threatDist<15){
+      tgt.headYaw=threatYaw*.88; tgt.armL_z=2.05; tgt.armR_z=2.05;
+      tgt.legSpread=.16; tgt.bodyY+=Math.sin(t*24+f.ph)*.12;
+      ex='panic';
+    }else{
+      ex=f.idle;
+    }
+  }
 
   face(f,ex);
-  const k=1-Math.exp(-18*dt); for(const n in T)c[n]+=(T[n]-c[n])*k;
   f.blinkIn-=dt; if(f.blinkIn<0){f.blinkIn=2+R()*3;f.bl=.12;} f.bl-=dt;
   const b=f.bl>0&&f.expr===f.idle&&!!BLINKS[f.expr]; f.eyes.blink.visible=b; if(BLINKS[f.expr])f.eyes[f.expr].visible=!b;
 
-  const rw=c.rw, rs=Math.sin(f.rp), rb=Math.abs(rs);
-  g.legL.rotation.x=rw*rs*1.2; g.legR.rotation.x=-rw*rs*1.2;
-  g.armL.rotation.x=c.ax-rw*rs*1.1; g.armR.rotation.x=c.ax+rw*rs*1.1;
-  g.armL.rotation.z=-c.az; g.armR.rotation.z=c.az;
-  g.body.rotation.x=c.lean; g.body.position.y=g.body.userData.base.y+c.by+rw*rb*2.2;
-  g.body.rotation.z=rw*rs*.06; g.head.rotation.z=-rw*rs*.06;
+  stepRigAnim(c,g,tgt,dt,rate);
+  f.qv+=(-140*f.q-10*f.qv)*dt; f.q+=f.qv*dt;
 
-  f.root.position.set(f.x,f.y+hop,f.z); f.root.rotation.set(0,f.h,0);
-  f.root.scale.set(SC/Math.sqrt(c.sy*c.sz),SC*c.sy,SC*c.sz);
-  f.sh.visible=true; f.sh.position.set(f.x,.08,f.z); f.sh.scale.setScalar(Math.max(.35,1/(1+(hop+f.y)*.16)));
-  const[px,py]=scr(f.x,31*SC+f.y+hop,f.z); f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`; f.tag.style.display='';
-  if(f.zz){const on=f.alive&&!f.ghost&&f.y<.1&&f.expr==='sleepy',ph=(t*.6+f.ph)%1;f.zz.visible=on;if(on){f.zz.position.set(4+ph*3,9+ph*7,0);f.zz.scale.setScalar(.4+ph*.5);}}
+  f.root.position.set(f.x,hop,f.z); f.root.rotation.set(tilt,f.h+f.spin,0);
+  const sy=Math.max(.4,c.sy*(1-.45*f.q)), sz=Math.max(.4,c.sz*(1+.25*f.q)), sx=1/Math.sqrt(sy*sz);
+  f.root.scale.set(SC*sx,SC*sy,SC*sz);
+  f.sh.visible=true; f.sh.position.set(f.x,.08,f.z); f.sh.scale.setScalar(Math.max(.35,1/(1+hop*.16)));
+  const[px,py]=scr(f.x,31*SC+hop,f.z); f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`; f.tag.style.display='';
+  if(f.zz){const on=f.alive&&!f.ghost&&f.expr==='sleepy',ph=(t*.6+f.ph)%1;f.zz.visible=on;if(on){f.zz.position.set(4+ph*3,9+ph*7,0);f.zz.scale.setScalar(.4+ph*.5);}}
 }
 
 /* ---------- Flow & Main Loop ---------- */
@@ -557,7 +707,7 @@ function showPanel(h,p,btn){
   panel.innerHTML=`<h1>${h}</h1><p>${p}</p><div class="who">${fighters.map(f=>`<span class="chip${f.k?'':' me'}"><i class="dot" style="background:${f.hex}"></i>${f.name}${f.k?'':' (you)'}</span>`).join('')}</div><div class="row"><button id="play">${btn}</button><button id="shuf" class="ghost">Shuffle cast</button></div>`;
   panel.hidden=false; $('play').onclick=start; $('shuf').onclick=()=>{pick4();intro();};
 }
-function intro(){showPanel('Phantom Manor','Ghosts prowl the moonlit courtyard with nowhere to hide! Run, dodge, and jump (release / Space) around gravestones. If a ghost catches you, you become a ghost too and hunt the survivors!','Enter Courtyard');}
+function intro(){showPanel('Phantom Manor','Ghosts prowl the moonlit courtyard with nowhere to hide! Run and dodge around gravestones. If a ghost catches you, you become a ghost too — release or press Space to dash and hunt the survivors!','Enter Courtyard');}
 function start(){if(mode!=='menu')return;panel.hidden=true;fighters.forEach(f=>f.score=0);round=1;newRound(false);}
 
 function declareWinnerNow(){
@@ -578,14 +728,19 @@ function tick(ms){
   shake*=Math.exp(-9*dt); if(shake<.05)shake=0;
 
   if(mode==='menu'){
+    hemi.intensity=.68;
     npcGhosts.forEach((g,idx)=>{
+      g.spawnT=Math.max(0,g.spawnT-dt);
       const a=clock*(idx?-.65:.7)+idx*Math.PI;
+      const spP=1-g.spawnT/.45, s=g.spawnT>0?spP:1;
       g.grp.position.set(Math.sin(a)*13,1.6+Math.sin(clock*3.4+idx)*.5,Math.cos(a)*9);
-      g.grp.rotation.y=a+(idx?-Math.PI/2:Math.PI/2);
+      g.grp.rotation.set(.12,a+(idx?-Math.PI/2:Math.PI/2),Math.sin(clock*3.5+idx)*.08);
+      g.grp.scale.setScalar(s);
     });
   }
 
   if(mode==='count'){
+    hemi.intensity=.68;
     ct-=dt; const n=Math.ceil(ct);
     if(n!==shown&&n>=1){shown=n;showBig(n);SFX.tick();}
     if(ct<=0){mode='play';mt=0;showBig('SURVIVE!');SFX.go();}
@@ -597,6 +752,8 @@ function tick(ms){
       hauntNotified=true;
       showBig('MIDNIGHT HAUNT!',1);
       SFX.haunt();
+      hemi.intensity=.85;
+      burst(0,15,-20.5,18,[0x34D399,0x67E8F9,0xFFFFFF],20);
       spawnNpcGhost(0,-14,14.5+round*.6);
     }
 
@@ -614,7 +771,37 @@ function tick(ms){
     }
   }else if(mode==='over'){
     if(window.PartyBridge)PartyBridge.setHumansOut(false);
-    mt+=dt; fighters.forEach(f=>step(f,dt));
+    mt+=dt;
+    const w=fighters.find(f=>f.win);
+    fighters.forEach(f=>{
+      step(f,dt);
+      if(w&&f!==w){
+        const dx=f.x-w.x, dz=f.z-w.z, d=Math.hypot(dx,dz)||.1;
+        if(d<5.2){
+          const push=Math.min(10*dt,5.2-d);
+          f.x=cl(f.x+(dx/d)*push,-HALF_W+1.5,HALF_W-1.5);
+          f.z=cl(f.z+(dz/d)*push,-HALF_D+1.5,HALF_D-1.5);
+        }
+      }
+    });
+    npcGhosts.forEach(g=>{
+      g.spawnT=Math.max(0,g.spawnT-dt);
+      g.vx*=Math.exp(-5*dt); g.vz*=Math.exp(-5*dt);
+      g.x=cl(g.x+g.vx*dt,-HALF_W+1.5,HALF_W-1.5);
+      g.z=cl(g.z+g.vz*dt,-HALF_D+1.5,HALF_D-1.5);
+      if(w){
+        const dx=g.x-w.x, dz=g.z-w.z, d=Math.hypot(dx,dz)||.1;
+        if(d<6){
+          const push=Math.min(10*dt,6-d);
+          g.x=cl(g.x+(dx/d)*push,-HALF_W+1.5,HALF_W-1.5);
+          g.z=cl(g.z+(dz/d)*push,-HALF_D+1.5,HALF_D-1.5);
+        }
+      }
+      const breath=Math.sin(clock*4+g.ph)*.04;
+      g.grp.position.set(g.x,1.1+Math.sin(clock*2.8+g.ph)*.4,g.z);
+      g.grp.rotation.set(-.08,g.h,Math.sin(clock*3+g.ph)*.06);
+      g.grp.scale.set(1-breath*.5,1+breath,1-breath*.5);
+    });
     if(mt>2.6){
       const tw=targetWins(), w=fighters.find(f=>f.score>=tw);
       if(w||(window.PartyBridge&&PartyBridge.inHub&&fighters.filter(f=>f.alive&&!f.ghost).length===0)){
@@ -645,7 +832,6 @@ const SFX={
   tick:()=>tone(660,660,.12,'square',.07),
   go:()=>{tone(880,880,.3,'square',.09);tone(1320,1320,.3,'square',.05);},
   run:()=>noise(.06,600,1200,.03),
-  jump:()=>tone(260,640,.15,'triangle',.12),
   ghostDash:()=>tone(520,880,.18,'sine',.11),
   possess:()=>{tone(240,80,.42,'sawtooth',.24);noise(.32,1200,280,.28);},
   haunt:()=>{tone(180,310,.45,'sawtooth',.12);tone(185,120,.45,'sine',.14,.08);},
@@ -654,15 +840,15 @@ const SFX={
 };
 const audio=VS.createAudio({muteBtn:$('mu')}),ac=audio.wake,tone=audio.tone,noise=audio.noise;
 
-/* ---------- Virtual Joystick (release = JUMP / GHOST DASH) + Keyboard (Space / Enter / Right Shift) ---------- */
+/* ---------- Virtual Joystick (release = GHOST DASH) + Keyboard (Space / Enter / Right Shift) ---------- */
 const cv=renderer.domElement;
 [go,cv].forEach(el=>el.addEventListener('contextmenu',e=>e.preventDefault()));
 ctrl=window.PartyBridge?PartyBridge.createDualControls(cv,{
   radius:48,
   canControl:()=>mode==='count'||mode==='play',
   onWakeAudio:ac,
-  onRelease:idx=>{if(mode==='play'&&fighters[idx])fighters[idx].jBuf=.16;},
-  onActionKey:idx=>{if(mode==='play'&&fighters[idx])fighters[idx].jBuf=.16;}
+  onRelease:idx=>{if(mode==='play'&&fighters[idx]&&fighters[idx].ghost)fighters[idx].dashBuf=.16;},
+  onActionKey:idx=>{if(mode==='play'&&fighters[idx]&&fighters[idx].ghost)fighters[idx].dashBuf=.16;}
 }):{getStick:()=>({m:0,a:0})};
 addEventListener('keydown',e=>{ac();
   if(e.code==='Space'||e.code==='Enter'){if(!panel.hidden&&e.code==='Enter'&&e.target.tagName==='BUTTON')return;if(!e.repeat&&!panel.hidden){e.preventDefault();start();}}});
