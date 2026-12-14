@@ -12,9 +12,7 @@ import {
 import { ChunkyButton } from './ChunkyButton';
 import { FullscreenButton } from './FullscreenButton';
 import { GameThumbnail } from './GameThumbnail';
-import { MATCH_BRIEF_SECONDS, MatchBrief } from './MatchBrief';
 import {
-  isCrazyGamesBuild,
   reportGameplayStart,
   reportGameplayStop,
   reportHappytime,
@@ -82,8 +80,6 @@ export function GameHostView({
   const [humansOut, setHumansOut] = useState(false);
   const [matchOutcome, setMatchOutcome] = useState<MatchOutcome | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [showBrief, setShowBrief] = useState(true);
-  const [briefCountdown, setBriefCountdown] = useState<number | null>(null);
   const [adLock, setAdLock] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -140,8 +136,6 @@ export function GameHostView({
 
   const isPausedRef = useRef(isPaused);
   isPausedRef.current = isPaused;
-  const showBriefRef = useRef(showBrief);
-  showBriefRef.current = showBrief;
   const isLoadedRef = useRef(isLoaded);
   isLoadedRef.current = isLoaded;
   const adLockRef = useRef(adLock);
@@ -149,7 +143,7 @@ export function GameHostView({
 
   const setPausedState = useCallback((paused: boolean) => {
     if (paused) {
-      if (!isLoadedRef.current || showBriefRef.current || matchOutcomeRef.current || adLockRef.current) {
+      if (!isLoadedRef.current || matchOutcomeRef.current || adLockRef.current) {
         return;
       }
       setIsPaused(true);
@@ -175,7 +169,7 @@ export function GameHostView({
 
   const togglePauseRef = useRef(() => {});
   togglePauseRef.current = () => {
-    if (!isLoadedRef.current || showBriefRef.current || matchOutcomeRef.current || adLockRef.current) {
+    if (!isLoadedRef.current || matchOutcomeRef.current || adLockRef.current) {
       return;
     }
     soundEngine.playPop(isPausedRef.current ? 1.1 : 0.9);
@@ -186,8 +180,6 @@ export function GameHostView({
     setHumansOut(false);
     setMatchOutcome(null);
     setIsLoaded(false);
-    setShowBrief(true);
-    setBriefCountdown(null);
     setIsPaused(false);
     setSimulationPaused(false);
     matchStartedRef.current = false;
@@ -210,6 +202,7 @@ export function GameHostView({
       if (data.type === 'party:ready') {
         setIsLoaded(true);
         onPlayableRef.current();
+        launchMatchRef.current();
       } else if (data.type === 'party:humans-out') {
         setHumansOut(Boolean(data.isOut));
       } else if (data.type === 'party:toggle-pause') {
@@ -241,7 +234,7 @@ export function GameHostView({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) return;
       if (event.code !== 'Escape' && event.code !== 'KeyP') return;
-      if (!isLoadedRef.current || showBriefRef.current || matchOutcomeRef.current || adLockRef.current) {
+      if (!isLoadedRef.current || matchOutcomeRef.current || adLockRef.current) {
         return;
       }
       event.preventDefault();
@@ -279,15 +272,11 @@ export function GameHostView({
     };
   }, [matchOutcome]);
 
-  const launchMatch = (userInitiated = false) => {
+  const launchMatch = () => {
     if (matchStartedRef.current) return;
     const target = iframeRef.current?.contentWindow;
     if (!target) return;
-    if (userInitiated) {
-      onAutoFullscreen?.();
-    }
     matchStartedRef.current = true;
-    setShowBrief(false);
     target.postMessage(
       {
         source: 'voxel-party-hub',
@@ -310,39 +299,6 @@ export function GameHostView({
   };
   const launchMatchRef = useRef(launchMatch);
   launchMatchRef.current = launchMatch;
-
-  // The card is skippable, and it also gets out of the way on its own.
-  useEffect(() => {
-    if (!showBrief || !isLoaded) return;
-    let left = MATCH_BRIEF_SECONDS;
-    setBriefCountdown(left);
-    const timer = window.setInterval(() => {
-      left -= 1;
-      if (left <= 0) {
-        window.clearInterval(timer);
-        launchMatchRef.current(false);
-      } else {
-        setBriefCountdown(left);
-      }
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [showBrief, isLoaded, game.id, runId]);
-
-  useEffect(() => {
-    if (!showBrief || !isLoaded) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.repeat) return;
-      if (event.code !== 'Space' && event.code !== 'Enter') return;
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target?.tagName === 'BUTTON' && target.getAttribute('aria-label') !== 'Start match') {
-        return;
-      }
-      event.preventDefault();
-      launchMatchRef.current(true);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [showBrief, isLoaded]);
 
   const handleSkipToWinner = () => {
     soundEngine.playPop(1.1);
@@ -384,20 +340,7 @@ export function GameHostView({
         className="block h-full w-full border-0"
       />
 
-      {showBrief && !matchOutcome && (
-        <MatchBrief
-          game={game}
-          playerCount={playerCount}
-          layoutTier={layoutTier}
-          isTouch={isTouch}
-          ready={isLoaded}
-          countdown={briefCountdown}
-          onPlay={() => launchMatch(true)}
-          onBrowseGames={isCrazyGamesBuild && !tournamentSeries ? handleExit : undefined}
-        />
-      )}
-
-      {!isLoaded && !showBrief && (
+      {!isLoaded && !matchOutcome && (
         <div className="pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-center bg-[#062C94] text-white">
           <GameThumbnail
             game={game}
@@ -438,7 +381,7 @@ export function GameHostView({
         )}
 
         <div className="pointer-events-auto flex items-center gap-2">
-          {isLoaded && !showBrief && !matchOutcome && (
+          {isLoaded && !matchOutcome && (
             <ChunkyButton
               variant="icon"
               aria-label={isPaused ? 'Resume game' : 'Pause game'}
@@ -654,6 +597,7 @@ export function GameHostView({
                   disabled={adLock}
                   onClick={() => {
                     soundEngine.playStart();
+                    onAutoFullscreen?.();
                     disposeCurrentGame();
                     setRunId((n) => n + 1);
                   }}
@@ -669,6 +613,7 @@ export function GameHostView({
                   size="md"
                   disabled={adLock}
                   onClick={() => {
+                    onAutoFullscreen?.();
                     disposeCurrentGame();
                     onNextTournamentGame();
                   }}
