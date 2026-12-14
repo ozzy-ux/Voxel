@@ -44,22 +44,15 @@ export function CharacterPickerModal({
       >
         {/* Header + Player Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div>
-            <h2
-              id="character-picker-title"
-              className={[
-                'font-display text-stroke-sm font-bold text-[#FFD426]',
-                isCompact ? 'text-xl' : 'text-2xl sm:text-3xl',
-              ].join(' ')}
-            >
-              Pick Characters
-            </h2>
-            {!isCompact && (
-              <p className="text-xs sm:text-sm font-bold text-blue-100">
-                Unique hero per player — no duplicates allowed in a match
-              </p>
-            )}
-          </div>
+          <h2
+            id="character-picker-title"
+            className={[
+              'font-display text-stroke-sm font-bold text-[#FFD426]',
+              isCompact ? 'text-xl' : 'text-2xl sm:text-3xl',
+            ].join(' ')}
+          >
+            Characters
+          </h2>
 
           <button
             type="button"
@@ -152,7 +145,7 @@ export function CharacterPickerModal({
         <div
           className={[
             'grid grid-cols-5',
-            isCompact ? 'gap-2' : 'gap-2.5 sm:gap-3',
+            isCompact ? 'gap-2.5' : 'gap-3 sm:gap-4',
           ].join(' ')}
         >
           {VOXEL_ANIMALS.map((animal) => {
@@ -237,16 +230,13 @@ export function CharacterPickerModal({
           })}
         </div>
 
-        {/* Bottom Confirm Row */}
+        {/* Bottom Confirm */}
         <div
           className={[
-            'flex items-center justify-between gap-3',
-            isCompact ? 'mt-2.5' : 'mt-4',
+            'flex justify-end',
+            isCompact ? 'mt-3' : 'mt-5',
           ].join(' ')}
         >
-          <span className="text-xs font-bold text-blue-100">
-            P1: {p1Animal.name} · P2: {p2Animal.name}
-          </span>
           <ChunkyButton
             variant="primary"
             size={isCompact ? 'sm' : 'md'}

@@ -58,6 +58,26 @@ export function TitleScreen({
           isCompact ? 'top-3 right-3.5' : 'top-5 right-6 sm:top-6 sm:right-8',
         ].join(' ')}
       >
+        <ChunkyButton
+          variant="emerald"
+          size="sm"
+          aria-label="Characters"
+          title="Characters"
+          onClick={onOpenCharacters}
+          className={isCompact ? '!h-10 !px-2.5 !rounded-2xl !border-[3.5px]' : '!h-11 sm:!h-13 !px-3 !rounded-2xl !border-[3.5px]'}
+        >
+          <span className="flex items-center -space-x-1.5" aria-hidden="true">
+            <VoxelAvatar
+              animalIndex={characterSelection.p1Animal}
+              className={isCompact ? 'h-5 w-5' : 'h-6 w-6'}
+            />
+            <VoxelAvatar
+              animalIndex={characterSelection.p2Animal}
+              className={isCompact ? 'h-5 w-5' : 'h-6 w-6'}
+            />
+          </span>
+        </ChunkyButton>
+
         {onToggleFullscreen && (
           <FullscreenButton
             supported={fullscreenSupported}
@@ -101,13 +121,13 @@ export function TitleScreen({
         <div
           className={[
             'flex flex-col items-center text-center animate-float-gentle',
-            isCompact ? 'mb-2.5' : 'mb-5 sm:mb-6',
+            isCompact ? 'mb-3' : 'mb-6 sm:mb-7',
           ].join(' ')}
         >
           <h1
             className={[
               'font-display font-bold leading-[0.98] tracking-tight text-white text-stroke-dark text-balance',
-              isCompact ? 'text-[26px]' : 'text-[38px] sm:text-[46px] lg:text-[52px]',
+              isCompact ? 'text-[26px]' : 'text-[40px] sm:text-[48px] lg:text-[54px]',
             ].join(' ')}
           >
             <span className="text-[#FFD93D]">VOXEL</span>{' '}
@@ -115,11 +135,11 @@ export function TitleScreen({
           </h1>
         </div>
 
-        {/* Stacked Primary, Secondary & Character Picker Actions */}
+        {/* Focused Primary & Secondary Actions */}
         <div
           className={[
             'flex w-full flex-col items-stretch',
-            isCompact ? 'gap-2' : 'gap-3 sm:gap-3.5',
+            isCompact ? 'gap-2.5' : 'gap-3.5 sm:gap-4',
           ].join(' ')}
         >
           <ChunkyButton
@@ -127,7 +147,7 @@ export function TitleScreen({
             size={isCompact ? 'md' : 'lg'}
             data-start="true"
             onClick={onQuickGame}
-            className={isCompact ? '!py-2 !text-base' : '!py-4 !text-xl sm:!text-[22px]'}
+            className={isCompact ? '!py-2.5 !text-base' : '!py-4 !text-xl sm:!text-[22px]'}
           >
             <Play
               className={isCompact ? 'h-5 w-5 fill-current' : 'h-6 w-6 fill-current'}
@@ -152,7 +172,7 @@ export function TitleScreen({
             variant="secondary"
             size={isCompact ? 'md' : 'lg'}
             onClick={onTournament}
-            className={isCompact ? '!py-2 !text-base' : '!py-3.5 !text-lg sm:!text-xl'}
+            className={isCompact ? '!py-2.5 !text-base' : '!py-3.5 !text-lg sm:!text-xl'}
           >
             <Trophy
               className={isCompact ? 'h-4.5 w-4.5' : 'h-5.5 w-5.5'}
@@ -160,25 +180,6 @@ export function TitleScreen({
               aria-hidden="true"
             />
             <span className="text-stroke-sm">Tournament</span>
-          </ChunkyButton>
-
-          <ChunkyButton
-            variant="emerald"
-            size={isCompact ? 'sm' : 'md'}
-            onClick={onOpenCharacters}
-            className={isCompact ? '!py-1.5 !text-sm' : '!py-2.5 !text-base sm:!text-lg'}
-          >
-            <span className="flex items-center -space-x-1.5" aria-hidden="true">
-              <VoxelAvatar
-                animalIndex={characterSelection.p1Animal}
-                className={isCompact ? 'h-5 w-5' : 'h-6 w-6'}
-              />
-              <VoxelAvatar
-                animalIndex={characterSelection.p2Animal}
-                className={isCompact ? 'h-5 w-5' : 'h-6 w-6'}
-              />
-            </span>
-            <span className="text-stroke-sm">Characters</span>
           </ChunkyButton>
         </div>
       </section>

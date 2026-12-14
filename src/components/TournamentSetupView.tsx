@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import {
   ArrowLeft,
-  Check,
+  ArrowRight,
   Play,
   Shuffle,
-  Trophy,
   User,
   Users,
   Volume2,
@@ -23,7 +22,7 @@ import {
 import type { LayoutTier } from '../utils/orientation';
 import { soundEngine } from '../utils/sound';
 
-type TournamentStep = 'players' | 'count' | 'lineup';
+type TournamentStep = 'setup' | 'lineup';
 
 interface TournamentSetupViewProps {
   layoutTier: LayoutTier;
@@ -53,7 +52,7 @@ export function TournamentSetupView({
   onStartTournament,
 }: TournamentSetupViewProps) {
   const isCompact = layoutTier === 'compact-landscape';
-  const [step, setStep] = useState<TournamentStep>('players');
+  const [step, setStep] = useState<TournamentStep>('setup');
   const [playerCount, setPlayerCount] = useState<PlayerCount>(1);
   const [gameCount, setGameCount] = useState<TournamentGameCount>(3);
   const [selectedGameIds, setSelectedGameIds] = useState<string[]>([]);
@@ -61,24 +60,15 @@ export function TournamentSetupView({
   const handleBack = () => {
     soundEngine.playPop(0.85);
     if (step === 'lineup') {
-      setStep('count');
-    } else if (step === 'count') {
-      setStep('players');
+      setStep('setup');
     } else {
       onBackToTitle();
     }
   };
 
-  const handleSelectPlayers = (count: PlayerCount) => {
-    soundEngine.playPop(1.05);
-    setPlayerCount(count);
-    setStep('count');
-  };
-
-  const handleSelectGameCount = (count: TournamentGameCount) => {
+  const handleContinue = () => {
     soundEngine.playPop(1.1);
-    setGameCount(count);
-    setSelectedGameIds((prev) => prev.slice(0, count));
+    setSelectedGameIds((prev) => prev.slice(0, gameCount));
     setStep('lineup');
   };
 
@@ -97,10 +87,10 @@ export function TournamentSetupView({
   return (
     <main
       data-testid="tournament-setup"
-      className="relative flex h-dvh w-full flex-col justify-between overflow-hidden bg-radial from-[#1674FF] via-[#043EC8] to-[#02237E] p-3.5 sm:p-6 text-white"
+      className="relative flex h-dvh w-full flex-col overflow-hidden bg-radial from-[#1674FF] via-[#043EC8] to-[#02237E] p-4 sm:p-6 text-white"
     >
       {/* Top Bar */}
-      <header className="relative z-10 flex items-center justify-between gap-4">
+      <header className="relative z-10 flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <ChunkyButton
             variant="ghost"
@@ -112,17 +102,9 @@ export function TournamentSetupView({
             <span>Back</span>
           </ChunkyButton>
 
-          <div className="flex items-baseline gap-3 min-w-0">
-            <h1 className="font-display text-stroke-sm text-xl sm:text-3xl font-bold tracking-wide text-[#FFD426] whitespace-nowrap">
-              Tournament
-            </h1>
-            <span className="hidden sm:inline text-xs font-extrabold text-blue-200 whitespace-nowrap">
-              {step === 'players' && 'Step 1 of 3 · Players'}
-              {step === 'count' && `Step 2 of 3 · ${playerCount === 1 ? '1 Player' : '2 Players'}`}
-              {step === 'lineup' &&
-                `Step 3 of 3 · ${playerCount === 1 ? '1 Player' : '2 Players'} · ${gameCount} Games`}
-            </span>
-          </div>
+          <h1 className="font-display text-stroke-sm text-xl sm:text-3xl font-bold tracking-wide text-[#FFD426] whitespace-nowrap">
+            Tournament
+          </h1>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -152,134 +134,131 @@ export function TournamentSetupView({
         </div>
       </header>
 
-      {/* Step 1: Players (1 or 2) */}
-      {step === 'players' && (
+      {/* Step 1: Combined Players & Cup Length Setup */}
+      {step === 'setup' && (
         <section
-          aria-label="Select number of players"
-          className="mx-auto flex w-full max-w-2xl flex-col items-center my-auto"
+          aria-label="Tournament options"
+          className={[
+            'mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center',
+            isCompact ? 'gap-4' : 'gap-6 sm:gap-8',
+          ].join(' ')}
         >
-          <h2
-            className={[
-              'font-display text-stroke-sm font-bold text-white text-center',
-              isCompact ? 'text-2xl mb-4' : 'text-3xl sm:text-4xl mb-7',
-            ].join(' ')}
-          >
-            How Many Players?
-          </h2>
-
+          {/* Players */}
           <div className="grid w-full grid-cols-2 gap-4 sm:gap-6">
             <button
               type="button"
-              onClick={() => handleSelectPlayers(1)}
+              aria-pressed={playerCount === 1}
+              onClick={() => {
+                soundEngine.playPop(1.0);
+                setPlayerCount(1);
+              }}
               className={[
-                'group flex flex-col items-center justify-center rounded-[26px] border-[4px] border-[#07193D] bg-gradient-to-b from-[#FFE14D] via-[#FFC917] to-[#F59E0B] text-[#241100] cursor-pointer',
-                'shadow-[inset_0_4px_0_rgba(255,255,255,0.65),0_8px_0_#07193D] transition-transform duration-150 hover:-translate-y-1 active:translate-y-[4px]',
+                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] border-[#07193D] cursor-pointer transition-transform duration-150',
                 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
-                isCompact ? 'py-5 px-4 gap-2' : 'py-9 px-6 gap-3',
+                isCompact ? 'py-3.5 px-4' : 'py-5 px-5',
+                playerCount === 1
+                  ? 'bg-gradient-to-b from-[#FFE14D] via-[#FFC917] to-[#F59E0B] text-[#241100] ring-4 ring-white shadow-[inset_0_4px_0_rgba(255,255,255,0.65),0_7px_0_#07193D] -translate-y-0.5'
+                  : 'bg-[#09359E] text-blue-100 opacity-80 hover:opacity-100 shadow-[0_4px_0_#07193D]',
               ].join(' ')}
             >
-              <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border-[3px] border-[#07193D] bg-white/80">
-                <User className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={2.75} aria-hidden="true" />
-              </div>
-              <span className="font-display text-xl sm:text-2xl font-bold">1 Player</span>
-              <span className="text-xs sm:text-sm font-extrabold opacity-80">Solo Cup Run</span>
+              <User className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.75} aria-hidden="true" />
+              <span className="font-display text-lg sm:text-2xl font-bold">1 Player</span>
             </button>
 
             <button
               type="button"
-              onClick={() => handleSelectPlayers(2)}
+              aria-pressed={playerCount === 2}
+              onClick={() => {
+                soundEngine.playPop(1.1);
+                setPlayerCount(2);
+              }}
               className={[
-                'group flex flex-col items-center justify-center rounded-[26px] border-[4px] border-[#07193D] bg-gradient-to-b from-[#4ADE80] via-[#22C55E] to-[#159947] text-white cursor-pointer',
-                'shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_8px_0_#07193D] transition-transform duration-150 hover:-translate-y-1 active:translate-y-[4px]',
+                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] border-[#07193D] cursor-pointer transition-transform duration-150',
                 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
-                isCompact ? 'py-5 px-4 gap-2' : 'py-9 px-6 gap-3',
+                isCompact ? 'py-3.5 px-4' : 'py-5 px-5',
+                playerCount === 2
+                  ? 'bg-gradient-to-b from-[#4ADE80] via-[#22C55E] to-[#159947] text-white ring-4 ring-white shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_7px_0_#07193D] -translate-y-0.5'
+                  : 'bg-[#09359E] text-blue-100 opacity-80 hover:opacity-100 shadow-[0_4px_0_#07193D]',
               ].join(' ')}
             >
-              <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border-[3px] border-[#07193D] bg-[#072B8A]/35">
-                <Users className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={2.75} aria-hidden="true" />
-              </div>
-              <span className="font-display text-stroke-sm text-xl sm:text-2xl font-bold">
-                2 Players
-              </span>
-              <span className="text-xs sm:text-sm font-extrabold text-white/90">
-                Head-to-Head Duel
-              </span>
+              <Users className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.75} aria-hidden="true" />
+              <span className="font-display text-lg sm:text-2xl font-bold">2 Players</span>
             </button>
           </div>
-        </section>
-      )}
 
-      {/* Step 2: Game Count (3 or 5) */}
-      {step === 'count' && (
-        <section
-          aria-label="Select number of games"
-          className="mx-auto flex w-full max-w-2xl flex-col items-center my-auto"
-        >
-          <h2
-            className={[
-              'font-display text-stroke-sm font-bold text-white text-center',
-              isCompact ? 'text-2xl mb-4' : 'text-3xl sm:text-4xl mb-7',
-            ].join(' ')}
-          >
-            How Many Games?
-          </h2>
-
+          {/* Games Count */}
           <div className="grid w-full grid-cols-2 gap-4 sm:gap-6">
             <button
               type="button"
-              onClick={() => handleSelectGameCount(3)}
+              aria-pressed={gameCount === 3}
+              onClick={() => {
+                soundEngine.playPop(1.05);
+                setGameCount(3);
+              }}
               className={[
-                'flex flex-col items-center justify-center rounded-[26px] border-[4px] border-[#07193D] bg-gradient-to-b from-[#38BDF8] via-[#0EA5E9] to-[#0284C7] text-white cursor-pointer',
-                'shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_8px_0_#07193D] transition-transform duration-150 hover:-translate-y-1 active:translate-y-[4px]',
+                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] border-[#07193D] cursor-pointer transition-transform duration-150',
                 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
-                isCompact ? 'py-5 px-4 gap-1.5' : 'py-9 px-6 gap-2.5',
+                isCompact ? 'py-3.5 px-4' : 'py-5 px-5',
+                gameCount === 3
+                  ? 'bg-gradient-to-b from-[#38BDF8] via-[#0EA5E9] to-[#0284C7] text-white ring-4 ring-white shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_7px_0_#07193D] -translate-y-0.5'
+                  : 'bg-[#09359E] text-blue-100 opacity-80 hover:opacity-100 shadow-[0_4px_0_#07193D]',
               ].join(' ')}
             >
-              <span className="font-display text-stroke-dark text-4xl sm:text-5xl font-bold text-[#FFD426] tabular-nums">
+              <span className="font-display text-2xl sm:text-3xl font-bold text-[#FFD426] tabular-nums">
                 3
               </span>
-              <span className="font-display text-stroke-sm text-xl sm:text-2xl font-bold">
-                3 Games
-              </span>
-              <span className="text-xs sm:text-sm font-extrabold text-blue-100">Quick Cup</span>
+              <span className="font-display text-lg sm:text-2xl font-bold">Games</span>
             </button>
 
             <button
               type="button"
-              onClick={() => handleSelectGameCount(5)}
+              aria-pressed={gameCount === 5}
+              onClick={() => {
+                soundEngine.playPop(1.12);
+                setGameCount(5);
+              }}
               className={[
-                'flex flex-col items-center justify-center rounded-[26px] border-[4px] border-[#07193D] bg-gradient-to-b from-[#FF6B81] via-[#F43F5E] to-[#D91E41] text-white cursor-pointer',
-                'shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_8px_0_#07193D] transition-transform duration-150 hover:-translate-y-1 active:translate-y-[4px]',
+                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] border-[#07193D] cursor-pointer transition-transform duration-150',
                 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
-                isCompact ? 'py-5 px-4 gap-1.5' : 'py-9 px-6 gap-2.5',
+                isCompact ? 'py-3.5 px-4' : 'py-5 px-5',
+                gameCount === 5
+                  ? 'bg-gradient-to-b from-[#FF6B81] via-[#F43F5E] to-[#D91E41] text-white ring-4 ring-white shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_7px_0_#07193D] -translate-y-0.5'
+                  : 'bg-[#09359E] text-blue-100 opacity-80 hover:opacity-100 shadow-[0_4px_0_#07193D]',
               ].join(' ')}
             >
-              <span className="font-display text-stroke-dark text-4xl sm:text-5xl font-bold text-[#FFD426] tabular-nums">
+              <span className="font-display text-2xl sm:text-3xl font-bold text-[#FFD426] tabular-nums">
                 5
               </span>
-              <span className="font-display text-stroke-sm text-xl sm:text-2xl font-bold">
-                5 Games
-              </span>
-              <span className="text-xs sm:text-sm font-extrabold text-rose-100">Grand Cup</span>
+              <span className="font-display text-lg sm:text-2xl font-bold">Games</span>
             </button>
           </div>
+
+          <ChunkyButton
+            variant="primary"
+            size={isCompact ? 'md' : 'lg'}
+            onClick={handleContinue}
+            className={isCompact ? 'w-52 !py-2.5' : 'w-64 !py-3.5'}
+          >
+            <span>Next</span>
+            <ArrowRight className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+          </ChunkyButton>
         </section>
       )}
 
-      {/* Step 3: Select 3 or 5 Games from the 10-Game Lineup */}
+      {/* Step 2: Select 3 or 5 Games from the 10-Game Lineup */}
       {step === 'lineup' && (
         <section
           aria-label="Choose tournament games"
           className={[
             'mx-auto flex w-full flex-1 flex-col min-h-0',
-            isCompact ? 'max-w-[660px] justify-start pt-1' : 'max-w-[min(940px,135dvh)] justify-center py-1',
+            isCompact ? 'max-w-[680px] justify-start pt-2' : 'max-w-[min(960px,135dvh)] justify-center py-2',
           ].join(' ')}
         >
           {/* Header Row */}
-          <div className={isCompact ? 'mb-1.5 flex items-center justify-between gap-2' : 'mb-3 flex items-center justify-between gap-3'}>
+          <div className={isCompact ? 'mb-2 flex items-center justify-between gap-2' : 'mb-4 flex items-center justify-between gap-3'}>
             <div className="flex items-baseline gap-2.5">
               <h2 className="font-display text-stroke-sm text-base sm:text-2xl font-bold text-white">
-                Select {gameCount} Games
+                Select Games
               </h2>
               <span
                 data-testid="selected-count"
@@ -289,7 +268,7 @@ export function TournamentSetupView({
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <ChunkyButton
                 variant="ghost"
                 size="sm"
@@ -314,110 +293,78 @@ export function TournamentSetupView({
           </div>
 
           {/* 10-Game Poster Grid */}
-          <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-2 pt-1">
+          <div className="flex-1 min-h-0 overflow-y-auto p-1.5">
             <div
               className={[
                 'grid grid-cols-5 auto-rows-max',
-                isCompact ? 'gap-2' : 'gap-3 sm:gap-4',
+                isCompact ? 'gap-2.5' : 'gap-3.5 sm:gap-5',
               ].join(' ')}
             >
-            {PARTY_GAMES.map((game) => {
-              const orderIndex = selectedGameIds.indexOf(game.id);
-              const isSelected = orderIndex !== -1;
-              const isLockedOut = !isSelected && selectedGameIds.length >= gameCount;
+              {PARTY_GAMES.map((game) => {
+                const orderIndex = selectedGameIds.indexOf(game.id);
+                const isSelected = orderIndex !== -1;
+                const isLockedOut = !isSelected && selectedGameIds.length >= gameCount;
 
-              return (
-                <button
-                  key={game.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  disabled={isLockedOut}
-                  onClick={() => handleToggleGame(game.id)}
-                  style={{ backgroundColor: game.accentBg }}
-                  className={[
-                    'group relative aspect-square w-full overflow-hidden text-left transition-[transform,filter,opacity] duration-150',
-                    'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
-                    isCompact
-                      ? 'rounded-2xl border-[3px] border-[#07193D]'
-                      : 'rounded-[24px] border-[4px] border-[#07193D]',
-                    isSelected
-                      ? 'ring-4 ring-[#FFD426] shadow-[0_7px_0_#07193D] -translate-y-1 cursor-pointer'
-                      : isLockedOut
-                        ? 'opacity-45 grayscale-[30%] shadow-[0_3px_0_#07193D] cursor-not-allowed'
-                        : 'hover:-translate-y-1 active:translate-y-0.5 shadow-[0_6px_0_#07193D] cursor-pointer',
-                  ].join(' ')}
-                >
-                  <GameThumbnail
-                    game={game}
-                    className="h-full w-full border-0 transition-transform duration-200 group-hover:scale-105"
-                  />
-
-                  {/* Subtle top sheen */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-white/25 to-transparent"
-                  />
-
-                  {/* Selection Order / Checkbox Badge */}
-                  {isSelected ? (
-                    <span
-                      className={[
-                        'absolute flex items-center justify-center rounded-xl border-[2.5px] border-[#07193D] bg-[#FFD426] font-display font-bold text-[#241100] shadow-[0_3px_0_#07193D] tabular-nums',
-                        isCompact ? 'top-2 right-2 h-6 w-6 text-xs' : 'top-2.5 right-2.5 h-8 w-8 text-base',
-                      ].join(' ')}
-                    >
-                      {orderIndex + 1}
-                    </span>
-                  ) : (
-                    !isLockedOut && (
-                      <span
-                        aria-hidden="true"
-                        className={[
-                          'absolute flex items-center justify-center rounded-xl border-2 border-white/45 bg-[#07193D]/45 text-transparent',
-                          isCompact ? 'top-2 right-2 h-6 w-6' : 'top-2.5 right-2.5 h-7 w-7',
-                        ].join(' ')}
-                      >
-                        <Check className="h-4 w-4" />
-                      </span>
-                    )
-                  )}
-
-                  {/* Bottom Title Overlay on the Image */}
-                  <div
+                return (
+                  <button
+                    key={game.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    disabled={isLockedOut}
+                    onClick={() => handleToggleGame(game.id)}
+                    style={{ backgroundColor: game.accentBg }}
                     className={[
-                      'absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#041033]/95 via-[#041033]/75 to-transparent',
-                      isCompact ? 'px-1.5 pt-4 pb-1' : 'px-2.5 pt-6 pb-2',
+                      'group relative aspect-square w-full overflow-hidden text-left transition-[transform,filter,opacity] duration-150',
+                      'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
+                      isCompact
+                        ? 'rounded-2xl border-[3px] border-[#07193D]'
+                        : 'rounded-[22px] border-[3.5px] border-[#07193D]',
+                      isSelected
+                        ? 'ring-4 ring-[#FFD426] shadow-[0_7px_0_#07193D] -translate-y-1 cursor-pointer'
+                        : isLockedOut
+                          ? 'opacity-40 grayscale-[35%] shadow-[0_3px_0_#07193D] cursor-not-allowed'
+                          : 'hover:-translate-y-1 active:translate-y-0.5 shadow-[0_6px_0_#07193D] cursor-pointer',
                     ].join(' ')}
                   >
+                    <GameThumbnail
+                      game={game}
+                      className="h-full w-full border-0 transition-transform duration-200 group-hover:scale-105"
+                    />
+
+                    {/* Selected Number Badge Only */}
+                    {isSelected && (
+                      <span
+                        className={[
+                          'absolute flex items-center justify-center rounded-xl border-[2.5px] border-[#07193D] bg-[#FFD426] font-display font-bold text-[#241100] shadow-[0_3px_0_#07193D] tabular-nums',
+                          isCompact ? 'top-2 right-2 h-6 w-6 text-xs' : 'top-2.5 right-2.5 h-8 w-8 text-base',
+                        ].join(' ')}
+                      >
+                        {orderIndex + 1}
+                      </span>
+                    )}
+
+                    {/* Bottom Title Overlay */}
                     <div
                       className={[
-                        'font-display text-stroke-sm font-bold leading-tight text-white truncate',
-                        isCompact ? 'text-[11px]' : 'text-sm sm:text-base',
+                        'absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#041033]/95 via-[#041033]/75 to-transparent',
+                        isCompact ? 'px-1.5 pt-4 pb-1' : 'px-2.5 pt-6 pb-2',
                       ].join(' ')}
                     >
-                      {game.name}
+                      <div
+                        className={[
+                          'font-display text-stroke-sm font-bold leading-tight text-white truncate',
+                          isCompact ? 'text-[11px]' : 'text-sm sm:text-base',
+                        ].join(' ')}
+                      >
+                        {game.name}
+                      </div>
                     </div>
-                  </div>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
-      )}
-
-      {/* Subtle Bottom Helper */}
-      {!(isCompact && step === 'lineup') && (
-        <footer className="flex items-center justify-center">
-          <p className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-blue-100 drop-shadow-[0_2px_0_#07193D]">
-            <Trophy className="h-4 w-4 text-[#FFD426]" strokeWidth={2.75} aria-hidden="true" />
-            <span>
-              {step === 'players' && 'Choose Solo or 2-Player Tournament'}
-              {step === 'count' && 'Pick 3 or 5 games for your Tournament cup'}
-              {step === 'lineup' && `Pick ${gameCount} games from the ${PARTY_GAMES.length}-game roster to unlock Start`}
-            </span>
-          </p>
-        </footer>
       )}
     </main>
   );

@@ -336,7 +336,6 @@ export default function App() {
           muteLocked={muteLocked}
           fullscreenSupported={fullscreenSupported}
           isFullscreen={isFullscreen}
-          characterSelection={characterSelection}
           onToggleMute={handleToggleMute}
           onToggleFullscreen={handleToggleFullscreen}
           onBack={() => {
