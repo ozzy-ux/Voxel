@@ -26,9 +26,9 @@ const VS=window.VoxelShared,{ZCOL,PIVOT,PARENT,ANIMALS,EXPR_LABELS:EXPRS,BLINKS,
 const R=Math.random,$=id=>document.getElementById(id),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const LANE_X=[-19.5,-6.5,6.5,19.5];
-const BASE_W=4.8,BASE_D=4.6,BH=1.45,SPAWN_DIST=7.6,CHAR_SCA=0.25,CHAR_HIT_R=0.78;
-const JUMP_V=29.0,GRAV=106,PERFECT_EPS=0.30,MIN_W=0.35,FALL_OUT_DROP=13.5;
+const LANE_X=[-24,-8,8,24];
+const BASE_W=4.2,BASE_D=4.2,BH=1.35,SPAWN_DIST=9.5,CHAR_SCA=0.25,CHAR_HIT_R=0.62;
+const JUMP_V=42.5,GRAV=230,PERFECT_EPS=0.28,MIN_W=0.35,FALL_OUT_DROP=13.5,COMBO_EXPAND_AT=3,COMBO_EXPAND_STEP=0.32;
 const HUB_IDS=['p1','p2','bot1','bot2'],WINS=3;
 const targetWins=()=>window.PartyBridge&&PartyBridge.inHub?1:WINS;
 const STACK_COLS=[0xFF595E,0xFF924C,0xFFCA3A,0x8AC926,0x1982C4,0x6A4C93,0xF72585,0x06D6A0];
@@ -50,7 +50,7 @@ const SFX={
 };
 
 let fighters=[],slices=[],bits=[],clouds=[],elimOrder=[],humanCount=1,hubCfg=null;
-let mode='menu',mt=0,ct=3,shown=0,last=0,ts=1,shake=0,round=1,camY=4,camDist=52,camTargetY=4;
+let mode='menu',mt=0,ct=3,shown=0,last=0,ts=1,shake=0,round=1,roundSeed=1,camY=4,camDist=56,camTargetY=4;
 let humansOutNotified=false,hintFadeTimer=0;
 
 const renderer=VS.createRenderer(THREE,{
@@ -87,6 +87,7 @@ const MT=c=>MATS[c]||(MATS[c]=new THREE.MeshLambertMaterial({color:c}));
 const EMAT={};
 const EMT=(c,em)=>EMAT[c+'_'+em]||(EMAT[c+'_'+em]=new THREE.MeshLambertMaterial({color:c,emissive:em,emissiveIntensity:0.35}));
 const voxelMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const instVoxelMat=new THREE.MeshLambertMaterial({color:0xFFFFFF});
 const M4=new THREE.Matrix4(),COL=new THREE.Color();
 
 function partMesh(cells,pv,seed){
@@ -94,32 +95,35 @@ function partMesh(cells,pv,seed){
   cells.forEach((c,k)=>{const [x,y,z]=k.split(',').map(Number);
     const hidden=cells.has((x+1)+','+y+','+z)&&cells.has((x-1)+','+y+','+z)&&cells.has(x+','+(y+1)+','+z)&&cells.has(x+','+(y-1)+','+z)&&cells.has(x+','+y+','+(z+1))&&cells.has(x+','+y+','+(z-1));
     if(!hidden)list.push([x,y,z,c]);});
-  const mesh=new THREE.InstancedMesh(unitBox,voxelMat,list.length);
+  const mesh=new THREE.InstancedMesh(unitBox,instVoxelMat,list.length);
   list.forEach(([x,y,z,c],j)=>{
     M4.makeTranslation(x+0.5-pv[0],y+0.5-pv[1],z+0.5-pv[2]);
     mesh.setMatrixAt(j,M4);
     COL.setHex(c).multiplyScalar(0.93+hash(x+seed,y,z)*0.1);
     mesh.setColorAt(j,COL);
   });
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   return mesh;
 }
 
 const plateGeo=new THREE.BoxGeometry(1,1,0.28);
 function plateMesh(px,zLayer){
-  const pv=PIVOT.head,mesh=new THREE.InstancedMesh(plateGeo,voxelMat,px.length);
+  const pv=PIVOT.head,mesh=new THREE.InstancedMesh(plateGeo,instVoxelMat,px.length);
   px.forEach(([x,y,c],j)=>{
     M4.makeTranslation(x+0.5-pv[0],y+0.5-pv[1],zLayer+1+0.14-pv[2]);
     mesh.setMatrixAt(j,M4);
     mesh.setColorAt(j,COL.setHex(c));
   });
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   mesh.visible=false;
   return mesh;
 }
 
 const zGeo=new THREE.BoxGeometry(0.92,0.92,0.92);
 function makeZ(){
-  const mesh=new THREE.InstancedMesh(zGeo,voxelMat,ZPX.length);
+  const mesh=new THREE.InstancedMesh(zGeo,instVoxelMat,ZPX.length);
   ZPX.forEach(([x,y],j)=>{M4.makeTranslation(x-1.5,y-1.5,0);mesh.setMatrixAt(j,M4);mesh.setColorAt(j,COL.setHex(ZCOL));});
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   const g=new THREE.Group();g.add(mesh);g.visible=false;return g;
 }
 
@@ -142,18 +146,18 @@ function setExpr(f,e){
   };
 
   // Broad bright meadow base + distant floating islands
-  addBox(420,2,420,0,-2.6,0,0x67D17E);
-  addBox(64,1.2,18,0,-1.2,0,0x49B665);
+  addBox(440,2,440,0,-2.6,0,0x67D17E);
+  addBox(76,1.04,18,0,-1.12,0,0x49B665);
 
-  // 4 Lane pedestals (top surface sits cleanly at y = 0)
+  // 4 Lane pedestals (distinct stepped Y layers with zero coplanar faces, top at y = 0)
   LANE_X.forEach((lx,i)=>{
-    addBox(BASE_W+1.2,1.6,BASE_D+1.2,lx,-0.8,0,0x3E5875);
-    addBox(BASE_W,0.4,BASE_D,lx,-0.2,0,0xEAF4FC);
-    addBox(BASE_W+0.2,0.16,BASE_D+0.2,lx,-0.45,0,i%2?0x38BDF8:0xFBBF24);
+    addBox(BASE_W+1.2,0.40,BASE_D+1.2,lx,-0.44,0,0x3E5875);
+    addBox(BASE_W+0.4,0.12,BASE_D+0.4,lx,-0.20,0,i%2?0x38BDF8:0xFBBF24);
+    addBox(BASE_W,0.16,BASE_D,lx,-0.08,0,0xEAF4FC);
   });
 
   // Flanking decorative height towers/banners in background
-  [-30,30].forEach(x=>{
+  [-35,35].forEach(x=>{
     addBox(2.4,95,2.4,x,45,-26,0xE2EEF7);
     for(let fl=10;fl<=80;fl+=10){
       addBox(4.8,0.7,0.8,x,fl*BH,-24.6,0xFFB703);
@@ -183,10 +187,10 @@ function layout(){
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
   // Keep all 4 lanes comfortably inside horizontal FOV on any aspect ratio
-  const minHalfW=27.5;
+  const minHalfW=33.5;
   const tanHalfH=Math.tan(THREE.MathUtils.degToRad(camera.fov*0.5));
   const minDistX=minHalfW/(tanHalfH*Math.max(camera.aspect,0.85));
-  camDist=Math.max(46,minDistX);
+  camDist=Math.max(52,minDistX);
 }
 function scr(x,y,z){V.set(x,y,z).project(camera);return[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight];}
 function aim(){
@@ -241,8 +245,8 @@ function makeBlockGroup(w,h,col,isDouble){
     body.scale.set(w,h,BASE_D);
     body.position.y=h*0.5;
     const cap=new THREE.Mesh(unitBox,MT(0xFFFFFF));
-    cap.scale.set(w*0.92,0.08,BASE_D*0.92);
-    cap.position.y=h+0.01;
+    cap.scale.set(w*0.92,0.06,BASE_D*0.92);
+    cap.position.y=h-0.01;
     g.add(body,cap);
   }
   scene.add(g);
@@ -304,13 +308,13 @@ function mkFighter(ai,k){
   const zz=a.expr==='sleepy'?makeZ():null;if(zz)g.head.add(zz);
   const hubId=HUB_IDS[k];
   const hatId=(hubCfg&&window.PartyBridge)?PartyBridge.getPlayerHat(hubCfg,hubId):'none';
-  const hatMesh=(window.PartyBridge&&hatId!=='none')?PartyBridge.attachHat(THREE,g.head,a.name,hatId,voxelMat):null;
+  const hatMesh=(window.PartyBridge&&hatId!=='none')?PartyBridge.attachHat(THREE,g.head,a.name,hatId,null):null;
   return {
     k,hubId,humanIdx:isHum?k:-1,ai:!isHum,name:a.name,idle:a.expr||'neutral',
     col,hex:'#'+col.toString(16).padStart(6,'0'),
     root,g,eyes,mouth,fx,zz,hatMesh,sh,tag,
     expr:null,blinking:0,blinkIn:2,
-    score:0,floors:0,combo:0,alive:true,win:false,
+    score:0,floors:0,stepCount:0,combo:0,alive:true,win:false,
     cx:LANE_X[k],tw:BASE_W,topY:0,x:LANE_X[k],y:0,vy:0,vx:0,vz:0,onGround:true,jumpBuf:0,
     stack:[],blk:null,nextIn:0,
     skill:0.55+R()*0.35,botTargetDist:0,
@@ -325,7 +329,7 @@ function clearFighterTower(f){
 
 function resetFighter(f){
   clearFighterTower(f);
-  f.alive=true;f.win=false;f.floors=0;f.combo=0;
+  f.alive=true;f.win=false;f.floors=0;f.stepCount=0;f.combo=0;
   f.cx=LANE_X[f.k];f.tw=BASE_W;f.topY=0;
   f.x=f.cx;f.y=0;f.vy=0;f.vx=0;f.vz=0;f.onGround=true;f.jumpBuf=0;
   f.nextIn=0.35+f.k*0.04;
@@ -427,28 +431,34 @@ function eliminate(f,label,pushDir){
   updHud();
 }
 
+function isDoubleStep(stepIdx){
+  if(stepIdx<4)return false;
+  const chance=Math.min(0.36,0.14+(stepIdx-4)*0.02);
+  return hash(stepIdx*17+roundSeed,round*13,7)<chance;
+}
+
 function spawnNextBlock(f){
-  const dir=(f.floors%2===0)?1:-1;
-  const speed=Math.min(28,12.5+f.floors*0.58);
-  const isDouble=f.floors>=4&&R()<Math.min(0.4,0.14+(f.floors-4)*0.02);
+  const stepIdx=f.stepCount++;
+  const dir=(stepIdx%2===0)?1:-1;
+  const speed=11.2+Math.min(6.6,f.floors*0.24);
+  const isDouble=isDoubleStep(stepIdx);
   const h=isDouble?BH*2:BH;
-  const col=isDouble?0xFFB703:STACK_COLS[f.floors%STACK_COLS.length];
+  const col=isDouble?0xFFB703:STACK_COLS[stepIdx%STACK_COLS.length];
   const mesh=makeBlockGroup(f.tw,h,col,isDouble);
   const startX=f.cx-dir*SPAWN_DIST;
   mesh.position.set(startX,f.topY,0);
-  f.blk={x:startX,dir,w:f.tw,h,col,isDouble,speed,stopped:false,cleared:false,mesh};
+  f.blk={x:startX,dir,w:f.tw,h,col,isDouble,speed,cleared:false,mesh};
 
   if(f.ai){
-    // Compute realistic bot jump distance before center (with natural early/late variance)
-    const idealT=isDouble?0.40:0.46;
-    const noiseScale=(1.0-f.skill)*0.18+Math.max(0,f.floors-10)*0.008;
-    const offset=(R()-0.45)*noiseScale;
-    f.botTargetDist=speed*cl(idealT+offset,0.22,0.68);
+    // Compute realistic bot jump lead time centered around true landing time (0.334s single / 0.288s double)
+    const idealT=isDouble?0.288:0.334;
+    const noiseScale=(1.0-f.skill)*0.11+Math.max(0,f.floors-12)*0.003;
+    const offset=(R()-0.5)*noiseScale;
+    f.botTargetDist=speed*cl(idealT+offset,0.18,0.50);
   }
 }
 
 function lockBlockAndCheckSlice(f,blk){
-  blk.stopped=true;
   const diff=Math.abs(blk.x-f.cx);
   const prevMin=f.cx-f.tw*0.5,prevMax=f.cx+f.tw*0.5;
   const blkMin=blk.x-blk.w*0.5,blkMax=blk.x+blk.w*0.5;
@@ -464,21 +474,30 @@ function lockBlockAndCheckSlice(f,blk){
   }
 
   if(diff<=PERFECT_EPS){
-    // Exact center landing -> PERFECT!
+    // Clean center landing -> PERFECT! Consecutive perfects restore tower width.
     blk.x=f.cx;
     blk.mesh.position.x=f.cx;
     f.combo++;
+    let expanded=false;
+    if(f.combo>=COMBO_EXPAND_AT&&f.tw<BASE_W-0.01){
+      f.tw=Math.min(BASE_W,f.tw+COMBO_EXPAND_STEP);
+      resizeBlockGroup(blk.mesh,f.tw,blk.h,blk.isDouble);
+      expanded=true;
+    }
     setExpr(f,'happy');
     if(!f.ai)SFX.perf(f.combo);
-    const ring=new THREE.Mesh(ringGeo,MT(0xFFD426));
+    const ring=new THREE.Mesh(ringGeo,MT(expanded?0x38BDF8:0xFFD426));
     ring.position.set(f.cx,f.topY+blk.h+0.06,0);
     ring.scale.setScalar(f.tw*0.95);
     scene.add(ring);
     bits.push({m:ring,vx:0,vz:0,vy:0.4,t:0,life:0.38,grow:2.8});
     burst(f.cx,f.topY+blk.h+0.3,0,10,[0xFFD426,0xFFFFFF,blk.col],11);
-    if(!f.ai||f.combo>=3)popTxt(f.combo>=2?'PERFECT ×'+f.combo:'PERFECT!',f.cx,f.topY+blk.h+4,0,'#FFD426');
+    if(!f.ai||f.combo>=3){
+      const label=expanded?(f.combo>=2?'PERFECT ×'+f.combo+' +WIDTH':'PERFECT! +WIDTH'):(f.combo>=2?'PERFECT ×'+f.combo:'PERFECT!');
+      popTxt(label,f.cx,f.topY+blk.h+4,0,expanded?'#38BDF8':'#FFD426');
+    }
   }else{
-    // Early landing before reaching center -> slice off the overhang!
+    // Early or late landing -> slice off the overhanging edge!
     f.combo=0;
     const newCx=(newMin+newMax)*0.5;
     const cutW=f.tw-newW;
@@ -496,13 +515,13 @@ function lockBlockAndCheckSlice(f,blk){
   }
 
   f.topY+=blk.h;
-  f.y=f.topY;f.vy=0;f.onGround=true;
+  f.y=f.topY;f.vy=0;f.onGround=true;f.jumpBuf=0;
   f.floors+=blk.isDouble?2:1;
   f.c.sy=0.76;f.c.sx=1.18;
   if(diff>PERFECT_EPS&&!f.ai)SFX.land();
   f.stack.push({mesh:blk.mesh,y:f.topY-blk.h});
   f.blk=null;
-  f.nextIn=Math.max(0.14,0.34-f.floors*0.005);
+  f.nextIn=Math.max(0.14,0.32-f.floors*0.005);
 
   // Cull deep off-screen blocks cleanly to keep GPU cost tiny even on tall towers
   while(f.stack.length>18){
@@ -528,6 +547,7 @@ function newRound(menu){
   slices.forEach(s=>scene.remove(s.m));slices=[];
   bits.forEach(b=>scene.remove(b.m));bits=[];
   elimOrder=[];humansOutNotified=false;
+  roundSeed=(R()*100000)|0;
   if(window.PartyBridge)PartyBridge.setHumansOut(false);
   fighters.forEach(resetFighter);
   camY=4;camTargetY=4;ts=1;shake=0;aim();
@@ -552,7 +572,7 @@ function showPanel(h,p,btn){
   panel.hidden=false;$('play').onclick=start;$('shuf').onclick=()=>{pick4();intro();};
 }
 function intro(){
-  showPanel('Sky Stack','Blocks slide straight in toward your tower center — time your jump to land cleanly! Jump too early and the overhang slices off; miss the jump and you get knocked off!','Play');
+  showPanel('Sky Stack','Blocks slide straight across your tower — jump in time to stack cleanly! Land early or late and the overhang slices off; miss the jump and you get knocked off!','Play');
 }
 
 function animateFighter(f,dt,t){
@@ -591,7 +611,7 @@ function animateFighter(f,dt,t){
   // Shadow tracks tower top directly under character
   f.sh.visible=true;
   const airGap=Math.max(0,f.y-f.topY);
-  f.sh.position.set(f.x,f.topY+0.04,0);
+  f.sh.position.set(f.x,f.topY+0.05,0);
   const shScale=(f.tw/BASE_W)*Math.max(0.45,1-airGap*0.1);
   f.sh.scale.setScalar(shScale);
 
@@ -642,7 +662,8 @@ function step(dt,t){
         if(f.blk&&f.vy<=0){
           const surfY=f.topY+f.blk.h;
           if(prevY>=surfY-0.35&&f.y<=surfY){
-            if(Math.abs(f.blk.x-f.cx)<f.tw){
+            const overlap=Math.min(f.cx+f.tw*0.5,f.blk.x+f.blk.w*0.5)-Math.max(f.cx-f.tw*0.5,f.blk.x-f.blk.w*0.5);
+            if(overlap>0){
               lockBlockAndCheckSlice(f,f.blk);
             }
           }
@@ -655,38 +676,46 @@ function step(dt,t){
         }
       }
 
-      // Spawn or advance incoming block for this fighter
+      // Spawn or advance incoming block continuously across the tower
       if(f.alive){
         if(!f.blk){
           f.nextIn-=dt;
           if(f.nextIn<=0)spawnNextBlock(f);
         }else{
           const blk=f.blk;
-          if(!blk.stopped){
-            blk.x+=blk.dir*blk.speed*dt;
-            if((blk.dir>0&&blk.x>=f.cx)||(blk.dir<0&&blk.x<=f.cx)){
-              blk.x=f.cx;blk.stopped=true;
-            }
-            blk.mesh.position.x=blk.x;
-          }
+          blk.x+=blk.dir*blk.speed*dt;
+          blk.mesh.position.x=blk.x;
 
-          // AI bot jump check
-          if(f.ai&&f.onGround&&!blk.stopped){
-            const dist=Math.abs(f.cx-blk.x);
-            if(dist<=f.botTargetDist){
+          // AI bot jump check (only before block passes center)
+          if(f.ai&&f.onGround){
+            const distToCenter=(f.cx-blk.x)*blk.dir;
+            if(distToCenter>=0&&distToCenter<=f.botTargetDist){
               triggerJump(f);
             }
           }
 
           // Side impact check: if character hasn't jumped above block top when block hits torso
           if(!blk.cleared){
-            const overlapX=Math.min(f.cx+CHAR_HIT_R,blk.x+blk.w*0.5)-Math.max(f.cx-CHAR_HIT_R,blk.x-blk.w*0.5);
+            const overlapX=Math.min(f.x+CHAR_HIT_R,blk.x+blk.w*0.5)-Math.max(f.x-CHAR_HIT_R,blk.x-blk.w*0.5);
             if(overlapX>0.06){
               if(f.y>=f.topY+blk.h-0.22){
                 blk.cleared=true;
               }else{
                 eliminate(f,'BONK!',blk.dir);
               }
+            }
+          }
+
+          // If player jumped too late and block slid completely past the tower, drop it and reset combo
+          if(f.alive&&f.blk){
+            const passed=(blk.dir>0&&blk.x-blk.w*0.5>f.cx+f.tw*0.5+0.35)||(blk.dir<0&&blk.x+blk.w*0.5<f.cx-f.tw*0.5-0.35);
+            if(passed){
+              scene.remove(blk.mesh);
+              spawnSliceChunk(blk.x,f.topY,blk.w,blk.h,blk.col,blk.dir);
+              f.blk=null;f.combo=0;f.nextIn=0.24;
+              if(!f.ai)SFX.slice();
+              popTxt('TOO LATE!',f.cx,f.topY+3.2,0,'#FB923C');
+              updHud();
             }
           }
         }
