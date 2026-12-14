@@ -1,0 +1,37 @@
+import path from 'node:path';
+import express from 'express';
+import { createServer as createViteServer } from 'vite';
+
+const ROOT_DIR = process.cwd();
+const PORT = Number(process.env.PORT) || 3000;
+
+async function startServer() {
+  const app = express();
+
+  app.use('/assets', (req, res, next) => {
+    if (req.path.endsWith('.webp')) {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+    next();
+  });
+
+  if (process.env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.join(ROOT_DIR, 'dist');
+    app.use(express.static(distDir, { maxAge: '1d' }));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Voxel Party server listening on http://localhost:${PORT}`);
+  });
+}
+
+startServer();

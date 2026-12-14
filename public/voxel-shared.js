@@ -1,0 +1,698 @@
+(function (global) {
+  'use strict';
+
+  const DARK = 0x1E1720;
+  const WHITE = 0xFFFFFF;
+  const SHINE = 0x7DD3FC;
+  const TONGUE = 0xFF6F91;
+  const BLUSH = 0xFF8FA3;
+  const ZCOL = 0x3B4A7A;
+
+  const COM_Y = 8.5;
+  const PIVOT = {
+    legL: [-2, 4, 0],
+    legR: [2, 4, 0],
+    body: [0, 4, 0.5],
+    armL: [-4, 9.5, 0],
+    armR: [4, 9.5, 0],
+    head: [0, 10, 0.5],
+  };
+  const PARENT = {
+    legL: null,
+    legR: null,
+    body: null,
+    armL: 'body',
+    armR: 'body',
+    head: 'body',
+  };
+  const PART_NAMES = ['legL', 'legR', 'body', 'armL', 'armR', 'head'];
+  const ZPX = [
+    [0, 3], [1, 3], [2, 3], [3, 3],
+    [2, 2], [1, 1],
+    [0, 0], [1, 0], [2, 0], [3, 0],
+  ];
+
+  function buildRig(make, pal) {
+    const parts = {};
+    const put = (p, x, y, z, c) => {
+      (parts[p] || (parts[p] = new Map())).set(x + ',' + y + ',' + z, c);
+    };
+    const F = (p, x0, x1, y0, y1, z0, z1, c) => {
+      for (let x = x0; x <= x1; x++) {
+        for (let y = y0; y <= y1; y++) {
+          for (let z = z0; z <= z1; z++) put(p, x, y, z, c);
+        }
+      }
+    };
+    const E = (p, x0, x1, y0, y1, z0, z1) => {
+      if (!parts[p]) return;
+      for (let x = x0; x <= x1; x++) {
+        for (let y = y0; y <= y1; y++) {
+          for (let z = z0; z <= z1; z++) parts[p].delete(x + ',' + y + ',' + z);
+        }
+      }
+    };
+    const S = (p, x0, x1, y0, y1, z0, z1, c) => {
+      const lr = p === 'leg' || p === 'arm';
+      F(lr ? p + 'L' : p, x0, x1, y0, y1, z0, z1, c);
+      F(lr ? p + 'R' : p, -1 - x1, -1 - x0, y0, y1, z0, z1, c);
+    };
+    const base = (o) => {
+      S('leg', -3, -2, 0, 3, -1, 1, o.legs);
+      S('leg', -3, -2, 0, 0, -1, 2, o.feet);
+      F('body', -3, 2, 4, 9, -2, 2, o.fur);
+      S('arm', -5, -4, 5, 9, -1, 0, o.fur);
+      S('arm', -5, -4, 5, 5, -1, 0, o.hands);
+      F('head', -4, 3, 10, 17, -3, 3, o.fur);
+    };
+    make({ F, S, E, base }, pal);
+    return parts;
+  }
+
+  const ANIMALS = [
+    {
+      name: 'Fox', expr: 'happy',
+      pal: { orange: 0xFF6B1A, white: 0xFFF4E6, boot: 0x3A2A2E },
+      face: { mz: 5 },
+      make: ({ F, S, base }, p) => {
+        base({ fur: p.orange, legs: p.orange, feet: p.boot, hands: p.boot });
+        S('leg', -3, -2, 0, 1, -1, 2, p.boot);
+        F('body', -2, 1, 4, 8, 2, 2, p.white);
+        F('body', -2, 1, 4, 7, -6, -3, p.orange);
+        F('body', -2, 1, 4, 7, -8, -7, p.white);
+        S('head', -4, -3, 10, 11, 3, 3, p.white);
+        F('head', -2, 1, 10, 12, 4, 5, p.white);
+        F('head', -1, 0, 12, 12, 6, 6, DARK);
+        S('head', -4, -2, 18, 20, -1, 0, p.orange);
+        S('head', -4, -2, 20, 20, -1, 0, p.boot);
+        S('head', -3, -3, 18, 19, 0, 0, p.white);
+      },
+    },
+    {
+      name: 'Penguin', expr: 'surprised',
+      pal: { navy: 0x1F2F6B, belly: 0xF5F7FF, beak: 0xFF9F1C },
+      make: ({ F, base }, p) => {
+        base({ fur: p.navy, legs: p.navy, feet: p.beak, hands: p.navy });
+        F('body', -2, 1, 4, 9, 2, 2, p.belly);
+        F('head', -3, 2, 10, 16, 3, 3, p.belly);
+        F('head', -1, 0, 17, 17, 3, 3, p.navy);
+        F('head', -1, 0, 12, 12, 4, 5, p.beak);
+        F('body', -1, 0, 4, 5, -3, -3, p.navy);
+      },
+    },
+    {
+      name: 'Duck', expr: 'wink',
+      pal: { yellow: 0xFFD23F, wing: 0xF2B705, beak: 0xFF7A1A },
+      face: { mz: 6 },
+      make: ({ F, S, base }, p) => {
+        base({ fur: p.yellow, legs: p.beak, feet: p.beak, hands: p.wing });
+        S('arm', -5, -4, 6, 9, -1, 0, p.wing);
+        F('head', -2, 1, 10, 12, 4, 6, p.beak);
+        F('head', -1, 0, 18, 19, -1, 0, p.yellow);
+        F('body', -2, 1, 4, 6, -4, -3, p.yellow);
+        F('body', -1, 0, 6, 7, -4, -4, p.yellow);
+      },
+    },
+    {
+      name: 'Elephant', expr: 'neutral',
+      pal: { violet: 0x8C7CF0, ear: 0xFF8FC7, tusk: 0xFFF8E8 },
+      make: ({ F, S, base }, p) => {
+        base({ fur: p.violet, legs: p.violet, feet: 0x6E5FD6, hands: p.violet });
+        S('head', -7, -5, 10, 16, -1, 0, p.violet);
+        S('head', -6, -5, 11, 15, 0, 0, p.ear);
+        F('head', -1, 0, 12, 13, 4, 6, p.violet);
+        F('head', -1, 0, 12, 13, 7, 7, 0x6E5FD6);
+        S('head', -3, -3, 11, 11, 4, 5, p.tusk);
+        F('body', -1, 0, 5, 7, -3, -3, p.violet);
+      },
+    },
+    {
+      name: 'Frog', expr: 'happy',
+      pal: { green: 0x4CC94C, belly: 0xC8F27A, dark: 0x1E6B2E },
+      face: { ey: 16, ez: 1, my: 11 },
+      make: ({ F, S, E, base }, p) => {
+        base({ fur: p.green, legs: p.green, feet: p.belly, hands: p.belly });
+        S('leg', -4, -1, 0, 0, -1, 3, p.belly);
+        F('body', -2, 1, 4, 8, 2, 2, p.belly);
+        E('head', -4, 3, 16, 17, 2, 3);
+        S('head', -4, -2, 16, 19, -1, 1, p.green);
+        S('head', -4, -2, 16, 19, 1, 1, WHITE);
+        S('head', -4, -4, 11, 11, 3, 3, 0xFF8FA3);
+      },
+    },
+    {
+      name: 'Pig', expr: 'sleepy',
+      pal: { pink: 0xFF8DB4, dark: 0xE5578A, hoof: 0x8E3B5A },
+      make: ({ F, S, base }, p) => {
+        base({ fur: p.pink, legs: p.pink, feet: p.hoof, hands: p.dark });
+        F('head', -3, 2, 12, 13, 4, 4, p.dark);
+        S('head', -2, -2, 12, 13, 4, 4, p.hoof);
+        S('head', -4, -3, 18, 19, -1, 0, p.dark);
+        S('head', -4, -3, 18, 18, 1, 1, p.dark);
+        F('body', -1, 0, 6, 7, -3, -3, p.dark);
+      },
+    },
+    {
+      name: 'Turtle', expr: 'cool',
+      pal: { shell: 0x14B8A6, dark: 0x0B7A70, skin: 0xA3D94A },
+      make: ({ F, S, base }, p) => {
+        base({ fur: p.skin, legs: p.skin, feet: 0x7DB834, hands: 0x7DB834 });
+        F('body', -2, 1, 4, 8, 2, 2, 0xF3E39A);
+        F('body', -4, 3, 4, 10, -4, -3, p.shell);
+        F('body', -4, 3, 10, 10, -4, -3, 0x9FE8D8);
+        F('body', -4, 3, 4, 4, -4, -3, 0x9FE8D8);
+        S('body', -3, -2, 8, 9, -4, -4, p.dark);
+        S('body', -3, -2, 5, 6, -4, -4, p.dark);
+        F('body', -1, 0, 6, 8, -5, -5, p.dark);
+      },
+    },
+    {
+      name: 'Lion', expr: 'angry',
+      pal: { gold: 0xF2A93B, mane: 0xC2410C, cream: 0xFFE7B8 },
+      face: { mz: 4 },
+      make: ({ F, base }, p) => {
+        base({ fur: p.gold, legs: p.gold, feet: p.cream, hands: p.cream });
+        F('head', -6, 5, 10, 19, -2, 1, p.mane);
+        F('head', -2, 1, 10, 12, 4, 4, p.cream);
+        F('head', -1, 0, 12, 12, 5, 5, DARK);
+        F('body', -1, 0, 5, 5, -6, -3, p.gold);
+        F('body', -1, 0, 4, 6, -8, -7, p.mane);
+      },
+    },
+    {
+      name: 'Rabbit', expr: 'surprised',
+      pal: { fur: 0xF6E1EE, pink: 0xFF8FB8, paw: 0xD9BFD0 },
+      make: ({ F, S, base }, p) => {
+        base({ fur: p.fur, legs: p.fur, feet: p.paw, hands: p.paw });
+        S('head', -3, -2, 18, 25, -1, 0, p.fur);
+        S('head', -2, -2, 19, 24, 0, 0, p.pink);
+        F('head', -1, 0, 12, 12, 4, 4, p.pink);
+        S('head', -4, -4, 11, 12, 3, 3, p.pink);
+        F('body', -2, 1, 4, 6, -4, -3, WHITE);
+      },
+    },
+    {
+      name: 'Bear', expr: 'happy',
+      pal: { brown: 0x7A4A2E, tan: 0xD9A066, nose: 0x22191F },
+      face: { mz: 4 },
+      make: ({ F, S, base }, p) => {
+        base({ fur: p.brown, legs: p.brown, feet: p.tan, hands: p.tan });
+        F('body', -2, 1, 4, 8, 2, 2, p.tan);
+        F('head', -2, 1, 10, 12, 4, 4, p.tan);
+        F('head', -1, 0, 12, 12, 5, 5, p.nose);
+        S('head', -4, -3, 18, 19, -2, -1, p.brown);
+        S('head', -3, -3, 18, 18, -1, -1, p.tan);
+      },
+    },
+  ];
+
+  const EXPRS = ['neutral', 'happy', 'surprised', 'angry', 'cool', 'sleepy', 'wink'];
+  const EXPR_LABELS = [
+    ['neutral', 'Neutral'],
+    ['happy', 'Happy'],
+    ['surprised', 'Surprised'],
+    ['angry', 'Angry'],
+    ['cool', 'Cool'],
+    ['sleepy', 'Sleepy'],
+    ['wink', 'Wink'],
+  ];
+  const BLINKS = { neutral: 1, surprised: 1 };
+
+  const m = (x) => -1 - x;
+  function eyeOpen(ey) {
+    return [[-3, ey + 1, WHITE], [-2, ey + 1, DARK], [-3, ey, DARK], [-2, ey, DARK]];
+  }
+  function mirror(px) {
+    return px.concat(px.map(([x, y, c]) => [m(x), y, c]));
+  }
+  function eyesFor(e, ey) {
+    switch (e) {
+      case 'happy': return mirror([[-4, ey, DARK], [-3, ey + 1, DARK], [-2, ey, DARK]]);
+      case 'surprised': return mirror(eyeOpen(ey).concat([[-3, ey + 3, DARK], [-2, ey + 3, DARK]]));
+      case 'angry': return mirror([[-3, ey, DARK], [-2, ey, DARK], [-4, ey + 3, DARK], [-3, ey + 3, DARK], [-3, ey + 2, DARK], [-2, ey + 2, DARK]]);
+      case 'cool': return mirror([[-4, ey + 1, DARK], [-3, ey + 1, DARK], [-2, ey + 1, DARK], [-1, ey + 1, DARK], [-4, ey, DARK], [-3, ey, SHINE], [-2, ey, DARK]]);
+      case 'sleepy': return mirror([[-4, ey, DARK], [-3, ey, DARK], [-2, ey, DARK]]);
+      case 'wink': return eyeOpen(ey).concat([[1, ey, DARK], [2, ey + 1, DARK], [3, ey, DARK]]);
+      case 'blink': return mirror([[-3, ey, DARK], [-2, ey, DARK]]);
+      default: return mirror(eyeOpen(ey));
+    }
+  }
+  function mouthFor(e, my) {
+    switch (e) {
+      case 'happy': return [[-2, my + 1, DARK], [-1, my + 1, DARK], [0, my + 1, DARK], [1, my + 1, DARK], [-1, my, TONGUE], [0, my, TONGUE]];
+      case 'surprised': return [[-1, my, DARK], [0, my, DARK], [-1, my + 1, DARK], [0, my + 1, DARK]];
+      case 'angry': return [[-2, my + 1, DARK], [-1, my + 1, WHITE], [0, my + 1, WHITE], [1, my + 1, DARK], [-2, my, DARK], [-1, my, DARK], [0, my, DARK], [1, my, DARK]];
+      case 'cool': return [[-2, my, DARK], [-1, my, DARK], [0, my, DARK], [1, my + 1, DARK]];
+      case 'wink': return [[-2, my, DARK], [-1, my, DARK], [0, my, DARK], [1, my + 1, DARK]];
+      case 'sleepy': return [[0, my, DARK]];
+      default: return [[-2, my, DARK], [-1, my, DARK], [0, my, DARK], [1, my, DARK]];
+    }
+  }
+  function fxFor(e, _ey, my) {
+    return (e === 'happy' || e === 'wink')
+      ? mirror([[-4, my + 2, BLUSH], [-3, my + 2, BLUSH]])
+      : [];
+  }
+
+  function hash3(x, y, z) {
+    let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  }
+
+  function detectSoftwareGl(fallbackOnMissing) {
+    const gl = document.createElement('canvas').getContext('webgl2') ||
+      document.createElement('canvas').getContext('webgl');
+    if (!gl) return fallbackOnMissing !== undefined ? fallbackOnMissing : true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    const lose = gl.getExtension('WEBGL_lose_context');
+    if (lose) lose.loseContext();
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+  }
+
+  function createAudio(opts) {
+    const muEl = opts && opts.muteBtn;
+    let ctx = null;
+    let noiseBuf = null;
+    let muted = false;
+
+    function syncBtn() {
+      if (muEl) muEl.textContent = muted ? '\u{1F507}' : '\u{1F50A}';
+    }
+
+    function wake() {
+      if (!ctx) {
+        try {
+          const AC = global.AudioContext || global.webkitAudioContext;
+          if (AC) ctx = new AC();
+        } catch (_) {}
+      }
+      if (ctx && ctx.state === 'suspended') {
+        try {
+          const p = ctx.resume();
+          if (p && p.catch) p.catch(() => {});
+        } catch (_) {}
+      }
+      return ctx;
+    }
+
+    function setMuted(m) {
+      muted = Boolean(m);
+      syncBtn();
+    }
+
+    function isMuted() {
+      return muted;
+    }
+
+    function tone(f0, f1, dur, type, vol, delay) {
+      if (!ctx || muted) return;
+      const t = ctx.currentTime + (delay || 0);
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(f1, 20), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
+
+    function noise(dur, f0, f1, vol) {
+      if (!ctx || muted) return;
+      if (!noiseBuf) {
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const ch = noiseBuf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      }
+      const t = ctx.currentTime;
+      const s = ctx.createBufferSource();
+      const fl = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      s.buffer = noiseBuf;
+      fl.type = 'bandpass';
+      fl.frequency.setValueAtTime(f0, t);
+      fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      s.connect(fl);
+      fl.connect(g);
+      g.connect(ctx.destination);
+      s.start(t);
+      s.stop(t + dur + 0.02);
+    }
+
+    function vib(ms) {
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(ms);
+        }
+      } catch (_) {}
+    }
+
+    function close() {
+      if (ctx) {
+        try {
+          if (ctx.state !== 'closed' && typeof ctx.close === 'function') {
+            const p = ctx.close();
+            if (p && p.catch) p.catch(() => {});
+          }
+        } catch (_) {}
+        ctx = null;
+      }
+      noiseBuf = null;
+    }
+
+    if (muEl) {
+      muEl.onclick = () => {
+        wake();
+        setMuted(!muted);
+        muEl.blur();
+      };
+    }
+
+    registerDispose(close);
+
+    return { wake, tone, noise, setMuted, isMuted, vib, close };
+  }
+
+  function bindFullscreen(fsEl) {
+    const de = document.documentElement;
+    if (!fsEl || !de.requestFullscreen || !document.fullscreenEnabled) return;
+    fsEl.hidden = false;
+    fsEl.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else {
+          await de.requestFullscreen();
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+        }
+      } catch (_) {}
+    });
+  }
+
+  /* ---------- Lifecycle & Resource Disposal ---------- */
+  const disposeFns = [];
+  let hasDisposed = false;
+
+  function runDispose() {
+    if (hasDisposed) return;
+    hasDisposed = true;
+    while (disposeFns.length) {
+      const fn = disposeFns.pop();
+      try {
+        fn();
+      } catch (_) {}
+    }
+  }
+
+  function registerDispose(fn) {
+    if (typeof fn !== 'function') return;
+    if (hasDisposed) {
+      try {
+        fn();
+      } catch (_) {}
+      return;
+    }
+    disposeFns.push(fn);
+  }
+
+  if (global.PartyBridge && typeof global.PartyBridge.onDispose === 'function') {
+    global.PartyBridge.onDispose(runDispose);
+  }
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('pagehide', runDispose, { once: true });
+    global.addEventListener('beforeunload', runDispose, { once: true });
+  }
+
+  const MAT_TEX_KEYS = [
+    'map', 'alphaMap', 'aoMap', 'bumpMap', 'displacementMap',
+    'emissiveMap', 'envMap', 'lightMap', 'metalnessMap',
+    'normalMap', 'roughnessMap', 'specularMap', 'gradientMap',
+  ];
+
+  function disposeThree(scene, renderer) {
+    const seen = new Set();
+    const disposeMat = (m) => {
+      if (!m || seen.has(m)) return;
+      seen.add(m);
+      for (let i = 0; i < MAT_TEX_KEYS.length; i++) {
+        const tex = m[MAT_TEX_KEYS[i]];
+        if (tex && typeof tex.dispose === 'function' && !seen.has(tex)) {
+          seen.add(tex);
+          tex.dispose();
+        }
+      }
+      if (typeof m.dispose === 'function') m.dispose();
+    };
+    if (scene) {
+      try {
+        if (scene.background && scene.background.isTexture && !seen.has(scene.background)) {
+          seen.add(scene.background);
+          scene.background.dispose();
+        }
+        if (scene.environment && scene.environment.isTexture && !seen.has(scene.environment)) {
+          seen.add(scene.environment);
+          scene.environment.dispose();
+        }
+        scene.traverse((obj) => {
+          if (obj.geometry && !seen.has(obj.geometry)) {
+            seen.add(obj.geometry);
+            obj.geometry.dispose();
+          }
+          if (obj.material) {
+            if (Array.isArray(obj.material)) {
+              for (let i = 0; i < obj.material.length; i++) disposeMat(obj.material[i]);
+            } else {
+              disposeMat(obj.material);
+            }
+          }
+          if (!obj.isScene && typeof obj.dispose === 'function' && !seen.has(obj)) {
+            seen.add(obj);
+            obj.dispose();
+          }
+        });
+        if (typeof scene.clear === 'function') scene.clear();
+      } catch (_) {}
+    }
+    if (renderer) {
+      try {
+        if (renderer.renderLists && typeof renderer.renderLists.dispose === 'function') {
+          renderer.renderLists.dispose();
+        }
+        let gl = null;
+        try {
+          gl = renderer.getContext();
+        } catch (_) {}
+        if (typeof renderer.dispose === 'function') renderer.dispose();
+        if (gl) {
+          const ext = gl.getExtension('WEBGL_lose_context');
+          if (ext && typeof ext.loseContext === 'function') ext.loseContext();
+        }
+        if (renderer.domElement && renderer.domElement.parentNode) {
+          renderer.domElement.parentNode.removeChild(renderer.domElement);
+        }
+      } catch (_) {}
+    }
+  }
+
+  function createRenderer(THREE, opts) {
+    const o = opts || {};
+    const sw = o.isSoftwareGl !== undefined ? Boolean(o.isSoftwareGl) : detectSoftwareGl(true);
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer(
+        Object.assign({ antialias: !sw, powerPreference: 'high-performance' }, o.rendererOpts)
+      );
+    } catch (_) {
+      renderer = new THREE.WebGLRenderer({ antialias: false });
+    }
+    renderer.setPixelRatio(sw ? 1 : Math.min(global.devicePixelRatio || 1, 2));
+    if (o.stage && renderer.domElement) o.stage.appendChild(renderer.domElement);
+
+    let intentionallyDisposing = false;
+    const cv = renderer.domElement;
+    if (cv) {
+      cv.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        if (intentionallyDisposing) return;
+        if (o.contextLostEl) o.contextLostEl.hidden = false;
+        if (typeof o.onContextLost === 'function') o.onContextLost(e);
+      });
+      cv.addEventListener('webglcontextrestored', (e) => {
+        if (intentionallyDisposing) return;
+        if (o.contextLostEl) o.contextLostEl.hidden = true;
+        if (typeof o.onContextRestored === 'function') o.onContextRestored(e);
+      });
+    }
+
+    registerDispose(() => {
+      intentionallyDisposing = true;
+      if (typeof o.onDispose === 'function') {
+        try {
+          o.onDispose();
+        } catch (_) {}
+      }
+      let sc = null;
+      if (typeof o.getScene === 'function') {
+        try {
+          sc = o.getScene();
+        } catch (_) {}
+      }
+      disposeThree(sc, renderer);
+    });
+
+    return renderer;
+  }
+
+  function createLoop(renderer, isSoftwareGl, tickFn) {
+    let stopped = false;
+    let paused = false;
+    let frameId = 0;
+    let timerId = 0;
+
+    function cancel() {
+      if (frameId) {
+        cancelAnimationFrame(frameId);
+        frameId = 0;
+      }
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = 0;
+      }
+    }
+
+    function scheduleNext() {
+      if (stopped || paused) return;
+      if (!isSoftwareGl) {
+        frameId = requestAnimationFrame(step);
+        return;
+      }
+      let gl = null;
+      try {
+        gl = renderer && renderer.getContext ? renderer.getContext() : null;
+      } catch (_) {}
+      if (!gl || typeof gl.fenceSync !== 'function') {
+        timerId = setTimeout(() => step(performance.now()), 80);
+        return;
+      }
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (stopped || paused) {
+          if (sync) try { gl.deleteSync(sync); } catch (_) {}
+          return;
+        }
+        const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (state === gl.UNSIGNALED) {
+          timerId = setTimeout(poll, 5);
+        } else {
+          if (sync) try { gl.deleteSync(sync); } catch (_) {}
+          timerId = setTimeout(() => step(performance.now()), 80);
+        }
+      };
+      timerId = setTimeout(poll, 5);
+    }
+
+    function step(ms) {
+      frameId = 0;
+      timerId = 0;
+      if (stopped || paused) return;
+      tickFn(ms);
+      if (!stopped && !paused) scheduleNext();
+    }
+
+    function start() {
+      if (stopped) return;
+      paused = false;
+      cancel();
+      frameId = requestAnimationFrame(step);
+    }
+
+    function pause() {
+      paused = true;
+      cancel();
+    }
+
+    function resume() {
+      if (stopped || !paused) return;
+      paused = false;
+      scheduleNext();
+    }
+
+    function stop() {
+      stopped = true;
+      paused = true;
+      cancel();
+    }
+
+    registerDispose(stop);
+    return { start, pause, resume, stop };
+  }
+
+  /* ---------- Shared Voxel Geometry Primitives ---------- */
+  const VOXEL_FACES = [
+    { d: [1, 0, 0], n: [1, 0, 0], v: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]] },
+    { d: [-1, 0, 0], n: [-1, 0, 0], v: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]] },
+    { d: [0, 1, 0], n: [0, 1, 0], v: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]] },
+    { d: [0, -1, 0], n: [0, -1, 0], v: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
+    { d: [0, 0, 1], n: [0, 0, 1], v: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },
+    { d: [0, 0, -1], n: [0, 0, -1], v: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]] },
+  ];
+
+  function buildGeo(THREE, P, N, C, I, SI, SW) {
+    const G = new THREE.BufferGeometry();
+    G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    if (SI) {
+      G.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4));
+      G.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+    }
+    G.setIndex(I);
+    G.computeBoundingSphere();
+    return G;
+  }
+
+  global.VoxelShared = {
+    DARK,
+    WHITE,
+    SHINE,
+    TONGUE,
+    BLUSH,
+    ZCOL,
+    COM_Y,
+    PIVOT,
+    PARENT,
+    PART_NAMES,
+    ZPX,
+    ANIMALS,
+    EXPRS,
+    EXPR_LABELS,
+    BLINKS,
+    VOXEL_FACES,
+    buildRig,
+    eyeOpen,
+    mirror,
+    eyesFor,
+    mouthFor,
+    fxFor,
+    hash3,
+    detectSoftwareGl,
+    createAudio,
+    bindFullscreen,
+    registerDispose,
+    runDispose,
+    disposeThree,
+    createRenderer,
+    createLoop,
+    buildGeo,
+  };
+})(window);

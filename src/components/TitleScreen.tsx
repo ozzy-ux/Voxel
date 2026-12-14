@@ -1,0 +1,172 @@
+import { Play, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { ChunkyButton } from './ChunkyButton';
+import { VoxelAvatar } from './VoxelAvatar';
+import { publicUrl } from '../platform/publicUrl';
+import type { CharacterSelection } from '../utils/characters';
+import type { LayoutTier } from '../utils/orientation';
+
+interface TitleScreenProps {
+  layoutTier: LayoutTier;
+  isMuted: boolean;
+  muteLocked: boolean;
+  characterSelection: CharacterSelection;
+  onToggleMute: () => void;
+  onQuickGame: () => void;
+  onChooseGame?: () => void;
+  onTournament: () => void;
+  onOpenCharacters: () => void;
+}
+
+export function TitleScreen({
+  layoutTier,
+  isMuted,
+  muteLocked,
+  characterSelection,
+  onToggleMute,
+  onQuickGame,
+  onChooseGame,
+  onTournament,
+  onOpenCharacters,
+}: TitleScreenProps) {
+  const isCompact = layoutTier === 'compact-landscape';
+
+  return (
+    <main
+      data-testid="title-screen"
+      className="relative h-dvh w-full overflow-hidden bg-radial from-[#0E69FF] via-[#043AC4] to-[#02237E]"
+    >
+      {/* Background artwork anchored left so all voxel characters remain clearly visible */}
+      <img
+        src={publicUrl('assets/title-bg.webp')}
+        alt="Voxel Party characters on a rainbow platform"
+        referrerPolicy="no-referrer"
+        loading="eager"
+        decoding="sync"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[left_42%] max-[1180px]:object-[14%_42%] select-none"
+      />
+
+      {/* CrazyGames supplies fullscreen, so the hub only keeps mute. */}
+      <div
+        className={[
+          'absolute z-20 flex items-center gap-2 sm:gap-3',
+          isCompact ? 'top-3 right-3.5' : 'top-5 right-6 sm:top-6 sm:right-8',
+        ].join(' ')}
+      >
+        <ChunkyButton
+          variant="icon"
+          aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}
+          aria-pressed={isMuted}
+          title={muteLocked ? 'Sound is muted by the platform' : isMuted ? 'Unmute sound' : 'Mute sound'}
+          disabled={muteLocked}
+          onClick={onToggleMute}
+          className={[
+            isCompact ? '!h-10 !w-10' : '',
+            isMuted ? '!bg-gradient-to-b !from-[#CBD5E1] !via-[#94A3B8] !to-[#64748B] !text-[#0F172A]' : '',
+          ].join(' ')}
+        >
+          {isMuted ? (
+            <VolumeX className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.75} aria-hidden="true" />
+          ) : (
+            <Volume2 className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.75} aria-hidden="true" />
+          )}
+        </ChunkyButton>
+      </div>
+
+      {/* Right-side open-space menu stack (keeps left character illustration unobstructed) */}
+      <section
+        aria-label="Game modes"
+        className={[
+          'absolute z-10 flex flex-col items-center justify-center',
+          isCompact
+            ? 'right-4 bottom-0 top-12 w-[224px]'
+            : 'right-6 sm:right-10 lg:right-14 xl:right-20 inset-y-0 w-[240px] sm:w-[270px] lg:w-[310px]',
+        ].join(' ')}
+      >
+        {/* Voxel Party Title Lockup */}
+        <div
+          className={[
+            'flex flex-col items-center text-center animate-float-gentle',
+            isCompact ? 'mb-2.5' : 'mb-5 sm:mb-6',
+          ].join(' ')}
+        >
+          <h1
+            className={[
+              'font-display font-bold leading-[0.98] tracking-tight text-white text-stroke-dark text-balance',
+              isCompact ? 'text-[26px]' : 'text-[38px] sm:text-[46px] lg:text-[52px]',
+            ].join(' ')}
+          >
+            <span className="text-[#FFD93D]">VOXEL</span>{' '}
+            <span className="text-white">PARTY</span>
+          </h1>
+        </div>
+
+        {/* Stacked Primary, Secondary & Character Picker Actions */}
+        <div
+          className={[
+            'flex w-full flex-col items-stretch',
+            isCompact ? 'gap-2' : 'gap-3 sm:gap-3.5',
+          ].join(' ')}
+        >
+          <ChunkyButton
+            variant="primary"
+            size={isCompact ? 'md' : 'lg'}
+            data-start="true"
+            onClick={onQuickGame}
+            className={isCompact ? '!py-2 !text-base' : '!py-4 !text-xl sm:!text-[22px]'}
+          >
+            <Play
+              className={isCompact ? 'h-5 w-5 fill-current' : 'h-6 w-6 fill-current'}
+              strokeWidth={2.5}
+              aria-hidden="true"
+            />
+            <span>Quick Game</span>
+          </ChunkyButton>
+
+          {onChooseGame && (
+            <ChunkyButton
+              variant="ghost"
+              size={isCompact ? 'sm' : 'md'}
+              onClick={onChooseGame}
+              className={isCompact ? '!py-1.5 !text-sm' : '!py-2.5 !text-base'}
+            >
+              <span>Choose Game</span>
+            </ChunkyButton>
+          )}
+
+          <ChunkyButton
+            variant="secondary"
+            size={isCompact ? 'md' : 'lg'}
+            onClick={onTournament}
+            className={isCompact ? '!py-2 !text-base' : '!py-3.5 !text-lg sm:!text-xl'}
+          >
+            <Trophy
+              className={isCompact ? 'h-4.5 w-4.5' : 'h-5.5 w-5.5'}
+              strokeWidth={2.75}
+              aria-hidden="true"
+            />
+            <span className="text-stroke-sm">Tournament</span>
+          </ChunkyButton>
+
+          <ChunkyButton
+            variant="emerald"
+            size={isCompact ? 'sm' : 'md'}
+            onClick={onOpenCharacters}
+            className={isCompact ? '!py-1.5 !text-sm' : '!py-2.5 !text-base sm:!text-lg'}
+          >
+            <span className="flex items-center -space-x-1.5" aria-hidden="true">
+              <VoxelAvatar
+                animalIndex={characterSelection.p1Animal}
+                className={isCompact ? 'h-5 w-5' : 'h-6 w-6'}
+              />
+              <VoxelAvatar
+                animalIndex={characterSelection.p2Animal}
+                className={isCompact ? 'h-5 w-5' : 'h-6 w-6'}
+              />
+            </span>
+            <span className="text-stroke-sm">Characters</span>
+          </ChunkyButton>
+        </div>
+      </section>
+    </main>
+  );
+}

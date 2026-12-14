@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Voxel Party</title>
+    <meta name="description" content="Responsive casual voxel game lobby with landscape mobile support, Quick Game, and Tournament modes." />
+    <meta property="og:title" content="Voxel Party" />
+    <meta property="og:description" content="Responsive casual voxel game lobby with landscape mobile support, Quick Game, and Tournament modes." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="./fonts/fonts.css" />
+    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+    <script>
+      // Init before the game module so loading time includes the hub, not a second trip.
+      window.voxelPartyCrazyGames = (async function () {
+        try {
+          if (!window.CrazyGames || !window.CrazyGames.SDK) return { available: false };
+          var initResult = await Promise.race([
+            window.CrazyGames.SDK.init().then(function () { return 'ok'; }).catch(function () { return 'error'; }),
+            new Promise(function (resolve) { setTimeout(function () { resolve('timeout'); }, 8000); }),
+          ]);
+          if (initResult !== 'ok') return { available: false };
+          window.CrazyGames.SDK.game.loadingStart();
+          return { available: true };
+        } catch (error) {
+          console.warn('[voxel-party] CrazyGames SDK unavailable', error);
+          return { available: false };
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
