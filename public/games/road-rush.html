@@ -211,7 +211,7 @@ const face=(f,e)=>{if(f.expr===e)return;if(f.expr){f.eyes[f.expr].visible=false;
 function reset(f,z){Object.assign(f,{x:0,z,vx:0,vz:0,h:Math.PI/2,alive:true,dead:undefined,win:false,tx:0,tz:z,wt:0,rl:-9,ig:false,th:Math.random()*.08,st:0,q:0,qv:0,carHitT:0,outT:0,closeCallT:0,nearCarKey:'',nearCarAt:0,dodgeDir:0,blinkIn:1.5+Math.random()*2.5,bl:0});
   Object.assign(f.anim,defaultPoseTarget(),{walkPhase:0});f.root.position.set(f.x,0,z);f.root.rotation.set(0,Math.PI/2,0);f.root.scale.setScalar(SC);f.root.visible=true;face(f,f.idle);}
 function showBig(t){big.textContent=t;big.style.animation='none';void big.offsetWidth;big.style.animation='bigpop 1s ease-out forwards';}
-function newRound(menu){lanes.clear();genI=-6;lastT='grass';runL=0;camX=-6;lastLeadX=0;stallTime=0;mt=0;elimOrder=[];
+function newRound(menu){lanes.clear();genI=-6;lastT='grass';runL=0;camX=10;lastLeadX=0;stallTime=0;mt=0;elimOrder=[];
   const zs=[-13,-4.5,4.5,13].sort(()=>Math.random()-.5);fighters.forEach((f,i)=>reset(f,zs[i]));updLanes(0);aim();
   if(menu)mode='menu';else{mode='count';ct=3;shown=0;}}
 function pick4(cfg){if(cfg)hubCfg=cfg;fighters.forEach(f=>{scene.remove(f.root);f.tag.remove();f.root.traverse(o=>{if(o.isMesh)o.geometry.dispose();});});
@@ -339,7 +339,7 @@ function pose(f,idx,dt,t){const c=f.anim,g=f.g,tgt=f.tgt;
   if(f.alive||(f.dead==='out'&&f.outT>0)){const ss=Math.max(.01,1/(1+hop*.1));_pos.set(f.x,.12,f.z);_quat.setFromAxisAngle(V.set(1,0,0),-Math.PI/2);_sc.set(ss,ss,ss);_mat.compose(_pos,_quat,_sc);}
   else{_pos.set(0,-50,0);_quat.identity();_sc.set(.001,.001,.001);_mat.compose(_pos,_quat,_sc);}
   shadowMesh.setMatrixAt(idx,_mat);
-  if(!f.ai){const[px,py]=scr(f.x,31*SC+hop,f.z);f.tag.style.transform='translate('+px+'px,'+py+'px) translate(-50%,-100%)';f.tag.style.display=f.alive?'':'none';}
+  if(!f.ai){const[px,py]=scr(f.x,23.5*SC+hop,f.z);f.tag.style.transform='translate('+px+'px,'+py+'px) translate(-50%,-100%)';f.tag.style.display=f.alive?'':'none';}
   if(f.zz){const on=f.alive&&f.expr==='sleepy',ph=(t*.6+f.ph)%1;f.zz.visible=on;if(on){f.zz.position.set(4+ph*3,9+ph*7,0);f.zz.scale.setScalar(.4+ph*.5);}}}
 
 function showPanel(h,p,btn){panel.innerHTML='<h1>'+h+'</h1><p>'+p+'</p><div class="who">'+fighters.map(f=>'<span class="chip'+(f.k?'':' me')+'"><i class="dot" style="background:'+f.hex+'"></i>'+f.name+(f.k?'':' (you)')+'</span>').join('')+'</div><div class="row"><button id="play">'+btn+'</button><button id="shuf" class="ghost">Shuffle runners</button></div>';
@@ -363,7 +363,7 @@ function tick(ms){const dt=Math.min((ms-last)/1000||0,.05);last=ms;clock+=dt;
   if(mode==='play'||mode==='over'){mt+=sd;
     if(mode==='play'){let lead=-1e9;fighters.forEach(f=>{if(f.alive)lead=Math.max(lead,f.x);});
       if(lead>-1e8){if(lead>lastLeadX+.15){lastLeadX=lead;stallTime=0;}else stallTime+=sd;
-        const antiStall=stallTime>2.5?2.2*sd:0,tgt=Math.max(camX+antiStall,lead-10);
+        const antiStall=stallTime>2.5?2.2*sd:0,tgt=Math.max(camX+antiStall,lead+6);
         camX+=(tgt-camX)*(1-Math.exp(-10*sd));}}}
   aim();updLanes(mode==='menu'||mode==='count'?dt:sd);
   if(mode==='play'){fighters.forEach(f=>step(f,sd));separateFighters();const al=fighters.filter(f=>f.alive);

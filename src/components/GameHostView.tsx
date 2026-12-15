@@ -291,6 +291,7 @@ export function GameHostView({
     window.addEventListener('message', handleMessage);
     return () => {
       window.removeEventListener('message', handleMessage);
+      disposeCurrentGame();
       endGameplay();
       setSimulationPaused(false);
     };
@@ -426,6 +427,9 @@ export function GameHostView({
       },
       '*'
     );
+    if (simPausedRef.current) {
+      win.postMessage({ source: 'voxel-party-hub', type: 'party:pause' }, '*');
+    }
   }, [podiumReady, matchOutcome, tournamentSeries, matchNumber, game.name]);
 
   const launchMatch = () => {

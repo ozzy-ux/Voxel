@@ -543,7 +543,7 @@ function mk(ai,k){
 
   const col=TINT[a.name]||Object.values(a.pal)[0];
   const isHuman=k<humanCount;
-  const tag=document.createElement('div'); tag.className='tag'; tag.textContent=humanCount>1?(k===0?'P1':'P2'):'P1';
+  const tag=document.createElement('div'); tag.className='tag'; tag.textContent=humanCount>1?(k===0?'P1':'P2'):'YOU';
   tag.style.background=k===0?'#2563EB':'#EF4444'; tag.style.color='#fff';
   if(isHuman)tags.appendChild(tag);
   const zz=a.expr==='sleepy'?new THREE.Mesh(ZGEO,VM):null;
@@ -934,7 +934,7 @@ function pose(f,dt,t){
   f.root.scale.set(SC*sx,SC*sy,SC*sz);
   f.root.updateMatrixWorld(true);
 
-  const[px,py]=scr(f.x,31*SC+f.y+hop,f.z); f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`;
+  const[px,py]=scr(f.x,23.5*SC+f.y+hop,f.z); f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`;
   if(f.zz){const on=f.stun<=0&&f.expr==='sleepy',ph=(t*.6+f.ph)%1;f.zz.visible=on;if(on){f.zz.position.set(4+ph*3,9+ph*7,0);f.zz.scale.setScalar(.4+ph*.5);}}
 }
 

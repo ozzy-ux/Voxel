@@ -209,8 +209,11 @@ let lavaCrust=null,EMB=null;
     addCulledBox(W,3.4,1.8,3.4,x,5.2,z,0x514654,23);
     addCulledBox(W,1.2,1.2,1.2,x,6.7,z,0xFFD23F,23);
   }
-  for(let k=0;k<26;k++){
-    const a=Rn()*6.283,r=52+Rn()*130,x=Math.cos(a)*r,z=Math.sin(a)*r,h=14+Rn()*38,w=7+Rn()*9;
+  for(let placed=0,tries=0;placed<26&&tries<600;tries++){
+    const a=Rn()*6.283,r=52+Rn()*130,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    if(z>10&&Math.abs(x)<50+z*.52)continue;
+    placed++;
+    const h=14+Rn()*38,w=7+Rn()*9;
     addCulledBox(W,w,h,w,x,-8+h/2,z,0x2A1E2B,23);
     addCulledBox(W,w*.62,h*.35,w*.62,x,-8+h+h*.17,z,0x3B2A3A,23);
     addCulledBox(W,w*.3,2.2,w*.3,x,-8+h*1.35+1,z,0xFF9A2E,23);
@@ -687,7 +690,8 @@ function pose(f,dt,t){
     }
   }
   r.scale.set(sx,sy,sz);
-  const[px,py]=scr(f.x,31*SC,f.z);f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`;f.tag.style.display=f.alive?'':'none';
+  const tagY=(holder===f&&mode==='play'?41:23.5)*SC+f.y+hop;
+  const[px,py]=scr(f.x,tagY,f.z);f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`;f.tag.style.display=f.alive?'':'none';
   if(f.zz){const on=f.alive&&ex==='sleepy',ph=(t*.6+f.ph)%1;f.zz.visible=on;if(on){f.zz.position.set(4+ph*3,9+ph*7,0);f.zz.scale.setScalar(.4+ph*.5);}}
 }
 function updShadows(){

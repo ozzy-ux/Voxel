@@ -168,7 +168,16 @@
   function setSimulationPaused(paused) {
     if (paused) {
       pauseCount += 1;
-      if (pauseCount === 1) freezeTimers();
+      if (pauseCount === 1) {
+        freezeTimers();
+        for (var i = 0; i < pauseCbs.length; i++) {
+          try {
+            pauseCbs[i]();
+          } catch (err) {
+            console.error('[PartyBridge] onPause callback error:', err);
+          }
+        }
+      }
       return;
     }
     if (pauseCount === 0) return;
@@ -177,6 +186,13 @@
       thawTimers();
       flushFrames();
       resumeAudio();
+      for (var j = 0; j < resumeCbs.length; j++) {
+        try {
+          resumeCbs[j]();
+        } catch (err) {
+          console.error('[PartyBridge] onResume callback error:', err);
+        }
+      }
     }
   }
 
@@ -217,6 +233,9 @@
   var initCfg = null;
   var initCbs = [];
   var muteCbs = [];
+  var pauseCbs = [];
+  var resumeCbs = [];
+  var finishCbs = [];
   var declareWinnerCbs = [];
   var disposeCbs = [];
   var lastHumansOut = null;
@@ -736,20 +755,30 @@
     onMute: function (cb) {
       if (typeof cb === 'function') muteCbs.push(cb);
     },
+    onPause: function (cb) {
+      if (typeof cb === 'function') pauseCbs.push(cb);
+    },
+    onResume: function (cb) {
+      if (typeof cb === 'function') resumeCbs.push(cb);
+    },
+    onFinish: function (cb) {
+      if (typeof cb === 'function') finishCbs.push(cb);
+    },
     onDeclareWinner: function (cb) {
       if (typeof cb === 'function') declareWinnerCbs.push(cb);
     },
     onDispose: function (cb) {
-      if (typeof cb !== 'function') return;
-      if (disposed) {
-        try {
-          cb();
-        } catch (err) {
-          console.error('[PartyBridge] deferred onDispose error:', err);
+      if (typeof cb === 'function') {
+        if (disposed) {
+          try {
+            cb();
+          } catch (err) {
+            console.error('[PartyBridge] deferred onDispose error:', err);
+          }
+          return;
         }
-        return;
+        disposeCbs.push(cb);
       }
-      disposeCbs.push(cb);
     },
     isDisposed: function () {
       return disposed;
@@ -763,6 +792,13 @@
     finish: function (ranks) {
       if (finishedSent) return;
       finishedSent = true;
+      for (var i = 0; i < finishCbs.length; i++) {
+        try {
+          finishCbs[i]();
+        } catch (err) {
+          console.error('[PartyBridge] onFinish callback error:', err);
+        }
+      }
       var normalized = Array.isArray(ranks) ? ranks.slice() : ['p1', 'bot1', 'bot2', 'p2'];
       postToHub('party:finish', { ranks: normalized });
     },

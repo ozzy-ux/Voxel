@@ -95,7 +95,7 @@ const matchPillEl = document.getElementById('match-pill');
 const R = Math.random;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 
-const audio = VS.createAudio({});
+const audio = VS.createAudio({ music: false });
 const SFX = {
   land: () => audio.tone(175, 95, 0.08, 'triangle', 0.09),
   jump: (i) => audio.tone(280 + i * 35, 520 + i * 45, 0.14, 'sine', 0.09),
@@ -112,14 +112,34 @@ const SFX = {
 
 const isSoftwareGl = VS.detectSoftwareGl(true);
 let loop = null;
+let contextLostTimer = 0;
+function stopContextFallback() {
+  if (contextLostTimer) {
+    clearInterval(contextLostTimer);
+    contextLostTimer = 0;
+  }
+}
 const renderer = VS.createRenderer(THREE, {
   stage,
   isSoftwareGl,
   rendererOpts: { alpha: true, antialias: !isSoftwareGl },
   getScene: () => scene,
-  onContextLost: () => loop && loop.pause(),
-  onContextRestored: () => { last = performance.now(); loop && loop.resume(); },
-  onDispose: () => { window.removeEventListener('resize', layout); stage.removeEventListener('pointerdown', onStageTap); }
+  onContextLost: () => {
+    if (loop) loop.pause();
+    if (!contextLostTimer) {
+      contextLostTimer = setInterval(() => { stepTimeline(0.1); }, 100);
+    }
+  },
+  onContextRestored: () => {
+    stopContextFallback();
+    last = performance.now();
+    if (loop) loop.resume();
+  },
+  onDispose: () => {
+    stopContextFallback();
+    window.removeEventListener('resize', layout);
+    stage.removeEventListener('pointerdown', onStageTap);
+  }
 });
 renderer.setClearColor(0x000000, 0);
 
@@ -331,12 +351,13 @@ function makeZ() {
   return g;
 }
 function setExpr(a, e) {
+  if (!a.eyes[e] || !a.mouth[e]) return;
   if (a.expr) {
-    a.eyes[a.expr].visible = false;
-    a.mouth[a.expr].visible = false;
+    if (a.eyes[a.expr]) a.eyes[a.expr].visible = false;
+    if (a.mouth[a.expr]) a.mouth[a.expr].visible = false;
     if (a.fx[a.expr]) a.fx[a.expr].visible = false;
   }
-  a.eyes.blink.visible = false;
+  if (a.eyes.blink) a.eyes.blink.visible = false;
   a.expr = e;
   a.eyes[e].visible = true;
   a.mouth[e].visible = true;
@@ -841,11 +862,15 @@ function stepActor(a, dt, t) {
     }
   }
 
+  setExpr(a, ex);
   a.blinkIn -= dt;
   if (a.blinkIn < 0) { a.blinkIn = 2 + R() * 2.8; a.bl = 0.11; }
   a.bl -= dt;
   const blink = a.bl > 0 && BLINKS[ex] && a.tapT <= 0 && a.phase !== 'dropping';
-  setExpr(a, blink ? 'blink' : ex);
+  if (blink && a.eyes.blink) {
+    if (a.eyes[ex]) a.eyes[ex].visible = false;
+    a.eyes.blink.visible = true;
+  }
 
   stepRigAnim(c, a.g, tgt, dt, rate);
 

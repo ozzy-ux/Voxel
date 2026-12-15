@@ -995,7 +995,7 @@ class IceSumoGame{
     f.warnRing.visible=edgeNear;
     if(edgeNear){f.warnRing.position.set(f.x,0.14,f.z);f.warnRing.material.opacity=0.4+Math.abs(Math.sin(t*10))*0.45;}
     if(!f.ai){
-      const[tx,ty]=this.screenPos(f.x,f.y+31*sc,f.z);
+      const[tx,ty]=this.screenPos(f.x,f.y+23.5*sc,f.z);
       f.tag.style.transform=`translate(${tx}px,${ty}px) translate(-50%,-100%)`;
       f.tag.style.display=f.alive&&f.st!=='fall'?'':'none';
     }

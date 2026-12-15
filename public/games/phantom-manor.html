@@ -78,8 +78,8 @@ scene.fog=new THREE.Fog(0x110D22,180,450);
 
 const camera=new THREE.PerspectiveCamera(36,1,1,1200);
 const CAMDIR=new THREE.Vector3(0,.62,.785).normalize(), camTgt=new THREE.Vector3(), V=new THREE.Vector3();
-const hemi=new THREE.HemisphereLight(0x8B7CF6,0x141026,.68); scene.add(hemi);
-const moon=new THREE.DirectionalLight(0xC7D2FE,.55); moon.position.set(-45,105,65); scene.add(moon);
+const hemi=new THREE.HemisphereLight(0xA598FF,0x221C3E,.88); scene.add(hemi);
+const moon=new THREE.DirectionalLight(0xD8E2FF,.72); moon.position.set(-45,105,65); scene.add(moon);
 
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),new THREE.MeshLambertMaterial({color:0x131B26}));
 ground.rotation.x=-Math.PI/2; ground.position.y=-.5; scene.add(ground);
@@ -134,6 +134,11 @@ function merged(list){
   [[-HALF_W,-HALF_D],[HALF_W,-HALF_D],[-HALF_W,HALF_D],[HALF_W,HALF_D]].forEach(([x,z])=>{
     b(2.6,6.5,2.6,x,3.25,z,0x474B6E);
     b(3.2,1,3.2,x,6.8,z,0x646A96);
+    b(.7,.8,.7,x,7.7,z,0x181A2B);
+    b(1.5,1.5,1.5,x,8.75,z,0xFBBF24);
+    b(1.1,1.1,1.1,x,8.75,z,0xFEF08A);
+    b(2.0,.45,2.0,x,9.7,z,0x181A2B);
+    b(1.0,.5,1.0,x,10.15,z,0x181A2B);
   });
   for(let x=-22;x<=22;x+=4){
     b(.45,3.2,.45,x,1.6,HALF_D+.5,0x181A2B);
@@ -170,9 +175,14 @@ function merged(list){
 
   // Twisted spooky dead trees outside fence
   [[-33,-12],[33,-12],[-34,12],[34,12]].forEach(([x,z])=>{
+    const s=x<0?1:-1;
+    b(3.2,1.6,3.2,x,.8,z,0x2B213A);
     b(2.2,11,2.2,x,5.5,z,0x2B213A);
-    b(6,1.4,1.4,x+(x<0?3:-3),9,z,0x2B213A);
-    b(1.4,4,1.4,x+(x<0?5.5:-5.5),11,z,0x2B213A);
+    b(1.6,4.5,1.6,x+s*.4,12,z,0x352847);
+    b(5.4,1.3,1.3,x+s*2.8,8.8,z,0x2B213A);
+    b(1.3,3.8,1.3,x+s*5.0,10.8,z,0x352847);
+    b(4.2,1.1,1.1,x-s*2.1,10.6,z+.6,0x2B213A);
+    b(1.1,3.0,1.1,x-s*3.8,12.2,z+.6,0x352847);
   });
 
   scene.add(new THREE.Mesh(merged(L),VM));
@@ -698,7 +708,7 @@ function pose(f,dt,t){
   const sy=Math.max(.4,c.sy*(1-.45*f.q)), sz=Math.max(.4,c.sz*(1+.25*f.q)), sx=1/Math.sqrt(sy*sz);
   f.root.scale.set(SC*sx,SC*sy,SC*sz);
   f.sh.visible=true; f.sh.position.set(f.x,.08,f.z); f.sh.scale.setScalar(Math.max(.35,1/(1+hop*.16)));
-  const[px,py]=scr(f.x,31*SC+hop,f.z); f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`; f.tag.style.display='';
+  const[px,py]=scr(f.x,23.5*SC+hop,f.z); f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`; f.tag.style.display='';
   if(f.zz){const on=f.alive&&!f.ghost&&f.expr==='sleepy',ph=(t*.6+f.ph)%1;f.zz.visible=on;if(on){f.zz.position.set(4+ph*3,9+ph*7,0);f.zz.scale.setScalar(.4+ph*.5);}}
 }
 

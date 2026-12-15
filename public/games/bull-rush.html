@@ -639,7 +639,7 @@ function pose(f,dt,t){
  r.rotation.y=f.h;
  r.scale.setScalar(SC);
 
- const[px,py]=scr(f.x,31*SC+f.y,f.z);f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`;f.tag.style.display=f.alive?'':'none';
+ const[px,py]=scr(f.x,23.5*SC+f.y,f.z);f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`;f.tag.style.display=f.alive?'':'none';
  if(f.zz){const on=f.alive&&f.expr==='sleepy',ph=(t*.6+f.ph)%1;f.zz.visible=on;if(on){f.zz.position.set(4+ph*3,9+ph*7,0);f.zz.scale.setScalar(.4+ph*.5);}}
 }
 

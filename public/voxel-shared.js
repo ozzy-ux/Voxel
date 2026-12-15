@@ -314,17 +314,241 @@
     return isSw;
   }
 
+  const MUSIC_THEMES = {
+    action: {
+      bpm: 134,
+      leadType: 'triangle',
+      leadVol: 0.115,
+      bassVol: 0.145,
+      arpVol: 0.04,
+      cutoff: 3200,
+      bars: [
+        { bass: [38, 50, 45, 50], arp: [62, 65, 69, 65] },
+        { bass: [46, 58, 53, 46], arp: [62, 65, 70, 65] },
+        { bass: [48, 60, 55, 48], arp: [64, 67, 72, 67] },
+        { bass: [45, 57, 52, 45], arp: [64, 67, 72, 67] },
+        { bass: [38, 50, 45, 50], arp: [62, 65, 69, 65] },
+        { bass: [43, 55, 50, 43], arp: [62, 67, 70, 67] },
+        { bass: [46, 58, 53, 46], arp: [62, 65, 70, 65] },
+        { bass: [45, 57, 52, 45], arp: [61, 64, 69, 64] },
+      ],
+      melody: [
+        62, null, 65, null, 69, 65, 62, null,
+        70, null, 69, null, 65, null, 62, 65,
+        67, null, 72, null, 76, 72, 67, null,
+        69, null, 67, 64, null, 60, 64, null,
+        62, null, 69, null, 74, null, 72, 69,
+        70, null, 74, null, 70, null, 67, null,
+        65, null, 69, null, 70, null, 74, 72,
+        73, null, 69, null, 64, null, 69, null,
+      ],
+    },
+    party: {
+      bpm: 126,
+      leadType: 'triangle',
+      leadVol: 0.12,
+      bassVol: 0.14,
+      arpVol: 0.042,
+      cutoff: 3400,
+      bars: [
+        { bass: [43, 55, 50, 43], arp: [67, 71, 74, 71] },
+        { bass: [42, 54, 50, 42], arp: [66, 69, 74, 69] },
+        { bass: [40, 52, 47, 40], arp: [64, 67, 71, 67] },
+        { bass: [48, 60, 55, 48], arp: [64, 67, 72, 67] },
+        { bass: [43, 55, 50, 43], arp: [67, 71, 74, 71] },
+        { bass: [40, 52, 47, 40], arp: [64, 67, 71, 67] },
+        { bass: [45, 57, 52, 45], arp: [64, 69, 72, 69] },
+        { bass: [50, 62, 57, 50], arp: [66, 69, 72, 69] },
+      ],
+      melody: [
+        67, null, 71, null, 74, null, 71, 74,
+        78, null, 74, null, 69, null, 74, null,
+        76, null, 74, 71, null, 67, 71, null,
+        72, null, 67, null, 64, null, 67, 69,
+        71, null, 74, null, 79, null, 76, 74,
+        76, null, 71, null, 67, null, 64, 67,
+        69, null, 72, null, 76, null, 72, 69,
+        74, null, 72, null, 69, null, 66, null,
+      ],
+    },
+    heist: {
+      bpm: 122,
+      leadType: 'sine',
+      leadVol: 0.125,
+      bassVol: 0.145,
+      arpVol: 0.038,
+      cutoff: 3000,
+      bars: [
+        { bass: [45, 52, 57, 52], arp: [60, 64, 69, 64] },
+        { bass: [41, 48, 53, 48], arp: [60, 65, 69, 65] },
+        { bass: [50, 57, 62, 57], arp: [62, 65, 69, 65] },
+        { bass: [40, 47, 52, 47], arp: [59, 64, 68, 64] },
+        { bass: [45, 52, 57, 52], arp: [60, 64, 69, 64] },
+        { bass: [43, 50, 55, 50], arp: [62, 67, 71, 67] },
+        { bass: [41, 48, 53, 48], arp: [60, 65, 69, 65] },
+        { bass: [40, 47, 52, 47], arp: [59, 64, 68, 64] },
+      ],
+      melody: [
+        69, null, 72, 71, 69, null, 64, null,
+        65, null, 69, 67, 65, null, 60, null,
+        62, null, 65, null, 69, null, 74, null,
+        76, null, 74, 72, 71, null, 68, null,
+        69, null, 76, null, 72, null, 69, null,
+        71, null, 74, null, 79, null, 74, null,
+        72, null, 76, 74, 72, null, 69, null,
+        68, null, 71, null, 76, null, 71, null,
+      ],
+    },
+  };
+
+  function resolveMusicTheme(explicitTheme) {
+    if (explicitTheme && MUSIC_THEMES[explicitTheme]) return MUSIC_THEMES[explicitTheme];
+    const path = (global.location && global.location.pathname) || '';
+    if (/night-museum-heist|phantom-manor/.test(path)) return MUSIC_THEMES.heist;
+    if (/cake-fight|goal-rush|ice-sumo|sky-stack/.test(path)) return MUSIC_THEMES.party;
+    return MUSIC_THEMES.action;
+  }
+
+  function midiFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
   function createAudio(opts) {
     const muEl = opts && opts.muteBtn;
+    const musicEnabled = !(opts && opts.music === false);
+    const theme = resolveMusicTheme(opts && opts.musicTheme);
+    const stepSec = 60 / theme.bpm / 2;
     let ctx = null;
     let noiseBuf = null;
     let muted = false;
+    let simPaused = false;
+    let matchFinished = false;
+    let musicWanted = false;
+    let musicTimer = 0;
+    let musicBus = null;
+    let musicFilter = null;
+    const staleNodes = [];
+    let nextStepTime = 0;
+    let currentStep = 0;
 
     function syncBtn() {
       if (muEl) muEl.textContent = muted ? '\u{1F507}' : '\u{1F50A}';
     }
 
+    function cleanupStaleNodes() {
+      while (staleNodes.length) {
+        const pair = staleNodes.pop();
+        try { pair.bus.disconnect(); } catch (_) {}
+        try { pair.filter.disconnect(); } catch (_) {}
+      }
+    }
+
+    function stopMusicLoop() {
+      if (musicTimer) {
+        clearInterval(musicTimer);
+        musicTimer = 0;
+      }
+      if (musicBus && ctx) {
+        const oldBus = musicBus;
+        const oldFilter = musicFilter;
+        musicBus = null;
+        musicFilter = null;
+        try {
+          const now = ctx.currentTime;
+          oldBus.gain.cancelScheduledValues(now);
+          oldBus.gain.setValueAtTime(Math.max(oldBus.gain.value, 0.0001), now);
+          oldBus.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+        } catch (_) {}
+        staleNodes.push({ bus: oldBus, filter: oldFilter });
+      }
+    }
+
+    function playMusicVoice(freq, time, dur, type, vol, endFreq) {
+      if (!ctx || !musicBus) return;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, time);
+      if (endFreq !== undefined) {
+        o.frequency.exponentialRampToValueAtTime(Math.max(endFreq, 20), time + dur);
+      }
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(vol, time + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0005, time + dur);
+      o.connect(g);
+      g.connect(musicBus);
+      o.start(time);
+      o.stop(time + dur + 0.02);
+    }
+
+    function scheduleMusicStep(step, time) {
+      const bar = theme.bars[Math.floor(step / 8)];
+      const beatStep = step % 8;
+
+      const leadMidi = theme.melody[step];
+      if (leadMidi !== null) {
+        const freq = midiFreq(leadMidi);
+        playMusicVoice(freq, time, stepSec * 0.85, theme.leadType, theme.leadVol);
+        playMusicVoice(freq * 2, time, stepSec * 0.45, 'sine', theme.leadVol * 0.25);
+      }
+
+      if (beatStep % 2 === 0) {
+        playMusicVoice(midiFreq(bar.bass[beatStep / 2]), time, stepSec * 0.92, 'triangle', theme.bassVol);
+      } else {
+        playMusicVoice(midiFreq(bar.arp[(beatStep - 1) / 2]), time, stepSec * 0.65, 'sine', theme.arpVol);
+      }
+
+      if (beatStep === 0 || beatStep === 4) {
+        playMusicVoice(124, time, 0.085, 'sine', 0.09, 44);
+      } else if (beatStep === 2 || beatStep === 6) {
+        playMusicVoice(920, time, 0.036, 'triangle', 0.032, 580);
+      } else {
+        playMusicVoice(3400, time, 0.016, 'sine', 0.01);
+      }
+    }
+
+    function scheduleAhead() {
+      if (!ctx || !musicBus || muted || simPaused || matchFinished || !musicWanted || ctx.state !== 'running') {
+        return;
+      }
+      if (nextStepTime < ctx.currentTime - 0.25) {
+        nextStepTime = ctx.currentTime + 0.03;
+      }
+      while (nextStepTime < ctx.currentTime + 0.14) {
+        scheduleMusicStep(currentStep, nextStepTime);
+        nextStepTime += stepSec;
+        currentStep = (currentStep + 1) % 64;
+      }
+    }
+
+    function maybeStartMusic() {
+      if (!musicEnabled || !musicWanted || muted || simPaused || matchFinished) return;
+      if (musicTimer || !ctx || ctx.state !== 'running') return;
+      cleanupStaleNodes();
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(theme.cutoff, ctx.currentTime);
+      filter.Q.setValueAtTime(0.6, ctx.currentTime);
+
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0.0001, ctx.currentTime);
+      bus.gain.exponentialRampToValueAtTime(0.38, ctx.currentTime + 0.28);
+
+      bus.connect(filter);
+      filter.connect(ctx.destination);
+
+      musicBus = bus;
+      musicFilter = filter;
+      nextStepTime = ctx.currentTime + 0.04;
+      scheduleAhead();
+      musicTimer = setInterval(scheduleAhead, 45);
+    }
+
     function wake() {
+      if (musicEnabled && !matchFinished) {
+        musicWanted = true;
+      }
       if (!ctx) {
         try {
           const AC = global.AudioContext || global.webkitAudioContext;
@@ -334,8 +558,12 @@
       if (ctx && ctx.state === 'suspended') {
         try {
           const p = ctx.resume();
-          if (p && p.catch) p.catch(() => {});
+          if (p && p.then) {
+            p.then(() => maybeStartMusic()).catch(() => {});
+          }
         } catch (_) {}
+      } else {
+        maybeStartMusic();
       }
       return ctx;
     }
@@ -343,10 +571,20 @@
     function setMuted(m) {
       muted = Boolean(m);
       syncBtn();
+      if (muted) {
+        stopMusicLoop();
+      } else if (musicWanted && !simPaused && !matchFinished) {
+        wake();
+      }
     }
 
     function isMuted() {
       return muted;
+    }
+
+    function stopMusic() {
+      musicWanted = false;
+      stopMusicLoop();
     }
 
     function tone(f0, f1, dur, type, vol, delay) {
@@ -397,7 +635,23 @@
       } catch (_) {}
     }
 
+    const onGestureUnlock = () => {
+      if (musicEnabled && musicWanted && !muted && !simPaused && !matchFinished && !musicTimer) {
+        wake();
+      }
+    };
+    if (musicEnabled && typeof global.addEventListener === 'function') {
+      global.addEventListener('pointerdown', onGestureUnlock, { passive: true });
+      global.addEventListener('keydown', onGestureUnlock, { passive: true });
+    }
+
     function close() {
+      if (musicEnabled && typeof global.removeEventListener === 'function') {
+        global.removeEventListener('pointerdown', onGestureUnlock);
+        global.removeEventListener('keydown', onGestureUnlock);
+      }
+      stopMusicLoop();
+      cleanupStaleNodes();
       if (ctx) {
         try {
           if (ctx.state !== 'closed' && typeof ctx.close === 'function') {
@@ -418,9 +672,44 @@
       };
     }
 
+    if (musicEnabled && global.PartyBridge) {
+      if (typeof global.PartyBridge.onInit === 'function') {
+        global.PartyBridge.onInit((cfg) => {
+          if (cfg && cfg.muted !== undefined) {
+            muted = Boolean(cfg.muted);
+            syncBtn();
+          }
+          if (!matchFinished) {
+            musicWanted = true;
+            if (!muted && !simPaused) wake();
+          }
+        });
+      }
+      if (typeof global.PartyBridge.onPause === 'function') {
+        global.PartyBridge.onPause(() => {
+          simPaused = true;
+          stopMusicLoop();
+        });
+      }
+      if (typeof global.PartyBridge.onResume === 'function') {
+        global.PartyBridge.onResume(() => {
+          simPaused = false;
+          if (musicWanted && !muted && !matchFinished) {
+            maybeStartMusic();
+          }
+        });
+      }
+      if (typeof global.PartyBridge.onFinish === 'function') {
+        global.PartyBridge.onFinish(() => {
+          matchFinished = true;
+          stopMusic();
+        });
+      }
+    }
+
     registerDispose(close);
 
-    return { wake, tone, noise, setMuted, isMuted, vib, close };
+    return { wake, tone, noise, setMuted, isMuted, stopMusic, vib, close };
   }
 
   function bindFullscreen(fsEl) {

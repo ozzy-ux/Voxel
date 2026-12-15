@@ -163,7 +163,7 @@ ground.rotation.x=-Math.PI/2;ground.position.y=-1.2;scene.add(ground);
 function layout(){
   const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
   camera.aspect=w/h;
-  D=Math.max(166,184/Math.min(camera.aspect,1.65));
+  D=Math.max(182,198/Math.min(camera.aspect,1.65));
   camera.far=Math.max(1600,D*5);
   camera.updateProjectionMatrix();
   renderer.setSize(w,h);
@@ -174,7 +174,7 @@ function scr(x,y,z){V.set(x,y,z).project(camera);return[(V.x+1)/2*innerWidth,(1-
 function aim(){
   if(!Number.isFinite(camX))camX=0;
   const sx=shake>0?(R()-.5)*shake:0,sz=shake>0?(R()-.5)*shake:0;
-  camTgt.set(camX+sx,0,-1.5+sz);
+  camTgt.set(camX+sx,0,.5+sz);
   camera.position.copy(camTgt).addScaledVector(CAMDIR,D);
   camera.lookAt(camTgt);
   camera.updateMatrixWorld();
@@ -246,7 +246,7 @@ function mk(ai,k){
   const hubId=HUB_IDS[k];
   const tag=document.createElement('div');
   tag.className='tag';
-  tag.textContent=humanIdx===0?'P1':'P2';
+  tag.textContent=humanCount===2?(humanIdx===0?'P1':'P2'):'YOU';
   tag.style.background=slot.hex;
   if(isHuman)tags.appendChild(tag);
 
@@ -628,7 +628,7 @@ function pose(f,dt,t){
   }
   shMesh.setMatrixAt(f.k,M4);
 
-  const[px,py]=scr(f.x,31*SC,f.z);
+  const[px,py]=scr(f.x,23.5*SC+hop,f.z);
   f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`;
   f.tag.style.display=f.alive?'':'none';
   if(f.zz){const on=f.alive&&f.expr==='sleepy',ph=(t*.6+f.ph)%1;f.zz.visible=on;if(on){f.zz.position.set(4+ph*3,9+ph*7,0);f.zz.scale.setScalar(.4+ph*.5);}}

@@ -431,7 +431,7 @@ function mk(ai,k){
   });
   const col=TINT[a.name]||Object.values(a.pal)[0];
   const isHuman=k<humanCount;
-  const tag=document.createElement('div');tag.className='tag';tag.textContent=k===0?'P1':'P2';
+  const tag=document.createElement('div');tag.className='tag';tag.textContent=humanCount===2?(k===0?'P1':'P2'):'YOU';
   tag.style.background=k===0?'#2563EB':'#EF4444';if(isHuman)tags.appendChild(tag);
   const zz=a.expr==='sleepy'?new THREE.Mesh(Z_GEO,VM):null;if(zz){zz.visible=false;g.head.add(zz);}
   const hubId=HUB_IDS[k];
@@ -776,7 +776,7 @@ function pose(f,dt,t,shIdx,stIdx){
     V3.set(f.x,.1,f.z);Q.identity();S3.set(ss,ss,ss);M4.compose(V3,Q,S3);shadowMesh.setMatrixAt(shIdx++,M4);
   }
   // Tag
-  const[px,py]=scr(f.x,31*SC,f.z);
+  const[px,py]=scr(f.x,23.5*SC+f.y+hop,f.z);
   f.tag.style.transform=`translate(${px}px,${py}px) translate(-50%,-100%)`;
   f.tag.style.display=f.alive?'':'none';
   // Stun stars
