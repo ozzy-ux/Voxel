@@ -346,6 +346,34 @@
       }
     } else if (data.type === 'party:dispose') {
       disposeAll();
+    } else if (data.type === 'party:key' && typeof data.code === 'string') {
+      var keyMap = {
+        Space: ' ',
+        Enter: 'Enter',
+        ShiftRight: 'Shift',
+        ArrowUp: 'ArrowUp',
+        ArrowDown: 'ArrowDown',
+        ArrowLeft: 'ArrowLeft',
+        ArrowRight: 'ArrowRight',
+        KeyW: 'w',
+        KeyA: 'a',
+        KeyS: 's',
+        KeyD: 'd',
+      };
+      var evtType = data.down ? 'keydown' : 'keyup';
+      try {
+        window.dispatchEvent(
+          new KeyboardEvent(evtType, {
+            code: data.code,
+            key: keyMap[data.code] || data.code,
+            repeat: Boolean(data.repeat),
+            bubbles: true,
+            cancelable: true,
+          })
+        );
+      } catch (err) {
+        // Ignore synthetic key dispatch failures
+      }
     }
   });
 

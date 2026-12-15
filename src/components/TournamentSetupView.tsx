@@ -12,6 +12,8 @@ import {
 import { ChunkyButton } from './ChunkyButton';
 import { FullscreenButton } from './FullscreenButton';
 import { GameThumbnail } from './GameThumbnail';
+import { VoxelAvatar } from './VoxelAvatar';
+import { VOXEL_ANIMALS, type CharacterSelection } from '../utils/characters';
 import {
   PARTY_GAMES,
   pickRandomGameIds,
@@ -27,12 +29,14 @@ type TournamentStep = 'setup' | 'lineup';
 
 interface TournamentSetupViewProps {
   layoutTier: LayoutTier;
+  characterSelection: CharacterSelection;
   isMuted: boolean;
   muteLocked: boolean;
   fullscreenSupported?: boolean;
   isFullscreen?: boolean;
   onToggleMute: () => void;
   onToggleFullscreen?: () => void;
+  onOpenCharacters: (player?: 1 | 2) => void;
   onBackToTitle: () => void;
   onStartTournament: (
     playerCount: PlayerCount,
@@ -43,12 +47,14 @@ interface TournamentSetupViewProps {
 
 export function TournamentSetupView({
   layoutTier,
+  characterSelection,
   isMuted,
   muteLocked,
   fullscreenSupported = false,
   isFullscreen = false,
   onToggleMute,
   onToggleFullscreen,
+  onOpenCharacters,
   onBackToTitle,
   onStartTournament,
 }: TournamentSetupViewProps) {
@@ -57,6 +63,8 @@ export function TournamentSetupView({
   const [playerCount, setPlayerCount] = useState<PlayerCount>(1);
   const [gameCount, setGameCount] = useState<TournamentGameCount>(3);
   const [selectedGameIds, setSelectedGameIds] = useState<string[]>([]);
+  const p1Animal = VOXEL_ANIMALS[characterSelection.p1Animal] ?? VOXEL_ANIMALS[0];
+  const p2Animal = VOXEL_ANIMALS[characterSelection.p2Animal] ?? VOXEL_ANIMALS[1];
 
   const handleBack = () => {
     soundEngine.playPop(0.85);
@@ -116,6 +124,32 @@ export function TournamentSetupView({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <ChunkyButton
+            variant="emerald"
+            size="sm"
+            aria-label={`Customize characters (P1 ${p1Animal.name}, P2 ${p2Animal.name})`}
+            title="Characters"
+            onClick={() => onOpenCharacters(1)}
+            className={
+              isCompact
+                ? '!h-10 !px-2.5 !rounded-2xl !border-[3.5px]'
+                : '!h-11 sm:!h-13 !px-3 !rounded-2xl !border-[3.5px]'
+            }
+          >
+            <span className="flex items-center -space-x-1.5" aria-hidden="true">
+              <VoxelAvatar
+                animalIndex={p1Animal.index}
+                className={isCompact ? 'h-6 w-6' : 'h-7 w-7 sm:h-8 sm:w-8'}
+              />
+              {playerCount === 2 && (
+                <VoxelAvatar
+                  animalIndex={p2Animal.index}
+                  className={isCompact ? 'h-6 w-6' : 'h-7 w-7 sm:h-8 sm:w-8'}
+                />
+              )}
+            </span>
+          </ChunkyButton>
+
           {onToggleFullscreen && (
             <FullscreenButton
               supported={fullscreenSupported}

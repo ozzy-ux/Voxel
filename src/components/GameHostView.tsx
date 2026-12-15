@@ -85,6 +85,7 @@ export function GameHostView({
   const [matchOutcome, setMatchOutcome] = useState<MatchOutcome | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [podiumReady, setPodiumReady] = useState(false);
+  const [podiumSettled, setPodiumSettled] = useState(false);
   const [podiumDone, setPodiumDone] = useState(false);
   const [adLock, setAdLock] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -180,6 +181,7 @@ export function GameHostView({
         beginGameplay();
       }
       try {
+        iframeRef.current?.focus();
         iframeRef.current?.contentWindow?.focus();
       } catch {
         // Ignore focus restrictions
@@ -201,6 +203,7 @@ export function GameHostView({
     setMatchOutcome(null);
     setIsLoaded(false);
     setPodiumReady(false);
+    setPodiumSettled(false);
     setPodiumDone(false);
     setIsPaused(false);
     setSimulationPaused(false);
@@ -245,7 +248,10 @@ export function GameHostView({
       if (isPodiumMsg) {
         if (data.type === 'party:ready') {
           setPodiumReady(true);
+        } else if (data.type === 'party:podium-settled') {
+          setPodiumSettled(true);
         } else if (data.type === 'party:podium-done') {
+          setPodiumSettled(true);
           setPodiumDone(true);
         }
         return;
@@ -291,17 +297,82 @@ export function GameHostView({
   }, []);
 
   useEffect(() => {
+    const FORWARDED_CODES = new Set([
+      'KeyW',
+      'KeyA',
+      'KeyS',
+      'KeyD',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+      'Space',
+      'Enter',
+      'ShiftRight',
+    ]);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat) return;
-      if (event.code !== 'Escape' && event.code !== 'KeyP') return;
-      if (!isLoadedRef.current || matchOutcomeRef.current || adLockRef.current) {
+      if (event.code === 'Escape' || event.code === 'KeyP') {
+        if (event.repeat) return;
+        if (!isLoadedRef.current || matchOutcomeRef.current || adLockRef.current) {
+          return;
+        }
+        event.preventDefault();
+        togglePauseRef.current();
         return;
       }
+      if (
+        !isLoadedRef.current ||
+        isPausedRef.current ||
+        matchOutcomeRef.current ||
+        adLockRef.current ||
+        !FORWARDED_CODES.has(event.code)
+      ) {
+        return;
+      }
+      const targetWin = iframeRef.current?.contentWindow;
+      if (!targetWin) return;
+      if (event.target instanceof HTMLElement && event.target.tagName === 'BUTTON') {
+        event.target.blur();
+      }
       event.preventDefault();
-      togglePauseRef.current();
+      targetWin.postMessage(
+        {
+          source: 'voxel-party-hub',
+          type: 'party:key',
+          down: true,
+          code: event.code,
+          repeat: event.repeat,
+        },
+        '*'
+      );
+      try {
+        iframeRef.current?.focus();
+        targetWin.focus();
+      } catch {
+        // Ignore focus restrictions
+      }
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (!FORWARDED_CODES.has(event.code)) return;
+      const targetWin = iframeRef.current?.contentWindow;
+      if (!targetWin) return;
+      targetWin.postMessage(
+        {
+          source: 'voxel-party-hub',
+          type: 'party:key',
+          down: false,
+          code: event.code,
+          repeat: false,
+        },
+        '*'
+      );
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
   }, []);
 
   // Midgame ads run on the results screen, after gameplay has stopped.
@@ -378,7 +449,16 @@ export function GameHostView({
     );
     beginGameplay();
     try {
+      iframeRef.current?.focus();
       target.focus();
+      window.requestAnimationFrame(() => {
+        try {
+          iframeRef.current?.focus();
+          iframeRef.current?.contentWindow?.focus();
+        } catch {
+          // Ignore focus restrictions
+        }
+      });
     } catch {
       // Ignore focus restrictions
     }
@@ -407,9 +487,8 @@ export function GameHostView({
     autoAdvancedRef.current = false;
   }, [game.id, runId]);
 
-  // Auto-advance to next game or return home once podium ceremony completes (and ads settle)
-  useEffect(() => {
-    if (!showTournamentPodium || !podiumDone || adLock || autoAdvancedRef.current) return;
+  const handleAdvanceFromPodium = useCallback(() => {
+    if (autoAdvancedRef.current) return;
     autoAdvancedRef.current = true;
     if (podiumIframeRef.current?.contentWindow) {
       podiumIframeRef.current.contentWindow.postMessage(
@@ -423,7 +502,13 @@ export function GameHostView({
     } else {
       onExitRef.current();
     }
-  }, [showTournamentPodium, podiumDone, adLock, tournamentFinished, onAutoFullscreen]);
+  }, [tournamentFinished, onAutoFullscreen]);
+
+  // Auto-advance intermediate rounds after the full podium celebration finishes (Final Standings waits for user Continue)
+  useEffect(() => {
+    if (!showTournamentPodium || !podiumDone || tournamentFinished || adLock) return;
+    handleAdvanceFromPodium();
+  }, [showTournamentPodium, podiumDone, tournamentFinished, adLock, handleAdvanceFromPodium]);
 
   const getSummaryHeading = () => {
     if (!matchOutcome) return '';
@@ -504,7 +589,10 @@ export function GameHostView({
               aria-pressed={isPaused}
               title={isPaused ? 'Resume (Esc / P)' : 'Pause (Esc / P)'}
               disabled={adLock}
-              onClick={() => togglePauseRef.current()}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                togglePauseRef.current();
+              }}
               className={isCompact ? '!h-10 !w-10' : '!h-11 !w-11'}
             >
               {isPaused ? (
@@ -521,7 +609,20 @@ export function GameHostView({
               isFullscreen={isFullscreen}
               compact={isCompact}
               disabled={adLock}
-              onToggle={onToggleFullscreen}
+              onToggle={() => {
+                if (document.activeElement instanceof HTMLElement) {
+                  document.activeElement.blur();
+                }
+                onToggleFullscreen();
+                if (!matchOutcomeRef.current && !isPausedRef.current) {
+                  try {
+                    iframeRef.current?.focus();
+                    iframeRef.current?.contentWindow?.focus();
+                  } catch {
+                    // Ignore focus restrictions
+                  }
+                }
+              }}
             />
           )}
 
@@ -530,7 +631,18 @@ export function GameHostView({
             aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}
             aria-pressed={isMuted}
             disabled={muteLocked || adLock}
-            onClick={onToggleMute}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onToggleMute();
+              if (!matchOutcomeRef.current && !isPausedRef.current) {
+                try {
+                  iframeRef.current?.focus();
+                  iframeRef.current?.contentWindow?.focus();
+                } catch {
+                  // Ignore focus restrictions
+                }
+              }
+            }}
             className={[
               isCompact ? '!h-10 !w-10' : '!h-11 !w-11',
               isMuted ? '!bg-gradient-to-b !from-[#CBD5E1] !to-[#64748B]' : '',
@@ -552,6 +664,44 @@ export function GameHostView({
             <ChunkyButton variant="primary" size="md" onClick={handleSkipToWinner}>
               <FastForward className="h-4.5 w-4.5 fill-current" strokeWidth={2.5} aria-hidden="true" />
               <span>Finish Round</span>
+            </ChunkyButton>
+          </div>
+        </div>
+      )}
+
+      {/* Podium Continue / Next Match controls once the crown ceremony settles */}
+      {showTournamentPodium && podiumSettled && !adLock && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex justify-center px-4">
+          <div className="pointer-events-auto flex items-center gap-3">
+            {tournamentFinished && onRestartTournament && (
+              <ChunkyButton
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  disposeCurrentGame();
+                  onRestartTournament();
+                }}
+              >
+                <RotateCcw className="h-4.5 w-4.5" strokeWidth={2.75} aria-hidden="true" />
+                <span>Play Again</span>
+              </ChunkyButton>
+            )}
+            <ChunkyButton
+              variant="primary"
+              size="md"
+              onClick={() => {
+                soundEngine.playPop(1.1);
+                handleAdvanceFromPodium();
+              }}
+            >
+              {tournamentFinished ? (
+                <span>Continue</span>
+              ) : (
+                <>
+                  <FastForward className="h-4.5 w-4.5 fill-current" strokeWidth={2.5} aria-hidden="true" />
+                  <span>Next Match</span>
+                </>
+              )}
             </ChunkyButton>
           </div>
         </div>

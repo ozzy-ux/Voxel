@@ -10,7 +10,10 @@ async function startServer() {
 
   app.use('/assets', (req, res, next) => {
     if (req.path.endsWith('.webp')) {
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader(
+        'Cache-Control',
+        process.env.NODE_ENV === 'production' ? 'public, max-age=86400' : 'no-cache'
+      );
     }
     next();
   });

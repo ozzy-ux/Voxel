@@ -9,85 +9,72 @@
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-    background: radial-gradient(circle at 50% 35%, #16398F 0%, #071436 72%);
+    background: radial-gradient(circle at 50% 34%, #257CFF 0%, #0D4AD1 56%, #06257D 100%);
     font-family: var(--font-body);
     color: #fff;
   }
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+  #match-pill {
+    position: fixed;
+    left: 50%;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    transform: translateX(-50%);
+    z-index: 15;
+    pointer-events: none;
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: 2.5px solid #07193D;
+    background: rgba(7, 25, 61, 0.55);
+    box-shadow: 0 3px 0 rgba(7, 25, 61, 0.75);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: #E0F2FE;
+    white-space: nowrap;
+  }
+  #match-pill.final {
+    background: #FFD426;
+    color: #241100;
+  }
+  #match-pill[hidden] { display: none; }
   #tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
   .p-tag {
     position: absolute; left: 0; top: 0;
     transform: translate(-50%, -100%);
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    display: flex; flex-direction: column; align-items: center;
     text-align: center;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.22s ease;
   }
-  .p-rank {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 13px;
-    line-height: 1;
-    padding: 3px 9px;
-    border-radius: 8px;
-    border: 2.5px solid #07193D;
-    box-shadow: 0 2px 0 #07193D;
-    letter-spacing: 0.02em;
-  }
-  .p-rank.r1 { background: #FFD426; color: #241100; }
-  .p-rank.r2 { background: #E2E8F0; color: #0F172A; }
-  .p-rank.r3 { background: #FB923C; color: #241100; }
-  .p-rank.r4 { background: #475569; color: #F8FAFC; }
-  .p-name {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 14px;
-    line-height: 1.1;
-    color: #FFFFFF;
-    text-shadow: 0 2px 0 #07193D, 0 0 8px rgba(7, 25, 61, 0.8);
-    white-space: nowrap;
-  }
-  .p-name.me { color: #93C5FD; }
   .p-pts {
+    display: inline-block;
     font-family: var(--font-display);
     font-weight: 800;
-    font-size: 18px;
-    line-height: 1;
-    color: #FFD426;
+    font-size: clamp(36px, 5.8vw, 56px);
+    line-height: 0.95;
+    color: #FFFFFF;
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 2px 0 #07193D;
-  }
-  .pop {
-    position: fixed; left: 0; top: 0; pointer-events: none; z-index: 20;
-    font-family: var(--font-display);
-    font-weight: 900;
-    font-size: 26px;
-    color: #FFD426;
-    -webkit-text-stroke: 2px #07193D;
+    -webkit-text-stroke: 3px #07193D;
     paint-order: stroke fill;
-    text-shadow: 0 4px 0 #07193D;
-    transform: translate(-50%, -50%) scale(0.7);
-    animation: popUp 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    white-space: nowrap;
+    text-shadow: 0 4px 0 #07193D, 0 8px 18px rgba(3, 17, 58, 0.45);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
   }
-  .pop.up { color: #4ADE80; font-size: 22px; }
-  .pop.down { color: #FB7185; font-size: 20px; }
-  .pop.zero { color: #CBD5E1; font-size: 20px; }
-  @keyframes popUp {
-    0% { opacity: 0; transform: translate(-50%, -20%) scale(0.5); }
-    22% { opacity: 1; transform: translate(-50%, -75%) scale(1.18); }
-    75% { opacity: 1; transform: translate(-50%, -115%) scale(1); }
-    100% { opacity: 0; transform: translate(-50%, -150%) scale(0.92); }
+  .p-tag.is-leader .p-pts {
+    color: #FFD426;
+  }
+  .p-pts.bump {
+    transform: scale(1.26);
   }
   @media (max-height: 520px) {
-    .p-name { font-size: 12px; }
-    .p-pts { font-size: 15px; }
-    .p-rank { font-size: 11px; padding: 2px 7px; }
+    #match-pill { top: calc(env(safe-area-inset-top, 0px) + 8px); font-size: 12px; padding: 4px 12px; }
+    .p-pts { font-size: clamp(28px, 5vw, 40px); -webkit-text-stroke: 2.5px #07193D; }
   }
 </style>
 <script src="bridge.js"></script>
 </head>
 <body>
 <div id="stage"></div>
+<div id="match-pill" hidden></div>
 <div id="tags"></div>
 <script src="vendor/three.min.js"></script>
 <script src="voxel-shared.js"></script>
@@ -104,9 +91,9 @@ const {
 const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stage = document.getElementById('stage');
 const tagsEl = document.getElementById('tags');
+const matchPillEl = document.getElementById('match-pill');
 const R = Math.random;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
-const wr = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 const audio = VS.createAudio({});
 const SFX = {
@@ -120,7 +107,7 @@ const SFX = {
   win1: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => audio.tone(f, f, 0.22, 'triangle', 0.12, i * 0.08)),
   crown: () => [659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => audio.tone(f, f, 0.25, 'sine', 0.11, i * 0.065)),
   tap: (pitch) => audio.tone(360 * pitch, 580 * pitch, 0.1, 'triangle', 0.09),
-  confetti: () => audio.noise(0.14, 1600, 600, 0.08),
+  confetti: () => audio.noise(0.12, 1600, 600, 0.06),
 };
 
 const isSoftwareGl = VS.detectSoftwareGl(true);
@@ -128,40 +115,44 @@ let loop = null;
 const renderer = VS.createRenderer(THREE, {
   stage,
   isSoftwareGl,
+  rendererOpts: { alpha: true, antialias: !isSoftwareGl },
   getScene: () => scene,
   onContextLost: () => loop && loop.pause(),
   onContextRestored: () => { last = performance.now(); loop && loop.resume(); },
   onDispose: () => { window.removeEventListener('resize', layout); stage.removeEventListener('pointerdown', onStageTap); }
 });
+renderer.setClearColor(0x000000, 0);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x071436);
-scene.fog = new THREE.FogExp2(0x071436, 0.0062);
+scene.background = null;
 
-const camera = new THREE.PerspectiveCamera(36, 1, 1, 500);
-const camPos = new THREE.Vector3(0, 16, 48);
-const camLook = new THREE.Vector3(0, 5.5, 0);
+const camera = new THREE.PerspectiveCamera(34, 1, 1, 400);
+const camPos = new THREE.Vector3(0, 14, 52);
+const camLook = new THREE.Vector3(0, 6.2, 0);
 
-// Three-point studio lighting + hero spotlight
-scene.add(new THREE.AmbientLight(0xFFFFFF, 0.25));
-scene.add(new THREE.HemisphereLight(0xBAE6FD, 0x0F172A, 0.95));
-const keyLight = new THREE.DirectionalLight(0xFFF7ED, 0.95);
-keyLight.position.set(-22, 55, 38);
+// Clean, bright studio lighting so characters & pedestals pop cleanly on the blue gradient
+scene.add(new THREE.AmbientLight(0xFFFFFF, 0.38));
+scene.add(new THREE.HemisphereLight(0xE0F2FE, 0x0A2563, 0.95));
+const keyLight = new THREE.DirectionalLight(0xFFFBEB, 0.92);
+keyLight.position.set(-20, 48, 36);
 scene.add(keyLight);
 
-const rimLight = new THREE.DirectionalLight(0x38BDF8, 0.5);
-rimLight.position.set(28, 28, -36);
+const rimLight = new THREE.DirectionalLight(0x7DD3FC, 0.45);
+rimLight.position.set(24, 24, -30);
 scene.add(rimLight);
-
-const spot = new THREE.SpotLight(0xFFE066, 1.4, 110, 0.44, 0.65, 1.0);
-spot.position.set(0, 38, 16);
-const spotTarget = new THREE.Object3D();
-scene.add(spot, spotTarget);
-spot.target = spotTarget;
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const plate = new THREE.BoxGeometry(1, 1, 0.28);
 const zGeo = new THREE.BoxGeometry(0.92, 0.92, 0.92);
+const shadowDiscGeo = new THREE.CircleGeometry(4.4, 24);
+shadowDiscGeo.rotateX(-Math.PI / 2);
+const shadowDiscMat = new THREE.MeshBasicMaterial({
+  color: 0x03113A,
+  transparent: true,
+  opacity: 0.34,
+  depthWrite: false,
+});
+
 const M4 = new THREE.Matrix4();
 const COL = new THREE.Color();
 const V = new THREE.Vector3();
@@ -171,10 +162,10 @@ const MT = (hex, emHex) => {
   if (!matCache[k]) {
     matCache[k] = new THREE.MeshStandardMaterial({
       color: hex,
-      roughness: 0.52,
-      metalness: emHex ? 0.2 : 0.08,
+      roughness: 0.48,
+      metalness: emHex ? 0.16 : 0.06,
       emissive: emHex || 0x000000,
-      emissiveIntensity: emHex ? 0.35 : 0,
+      emissiveIntensity: emHex ? 0.28 : 0,
     });
   }
   return matCache[k];
@@ -203,109 +194,32 @@ function mergedBoxes(list) {
   return G;
 }
 
-const VM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.06 });
-const INST_MAT = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.45, metalness: 0.05 });
+const INST_MAT = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.44, metalness: 0.05 });
 
-/* ---------- Stage Deck, Stadium Backdrop & Cheering Voxel Crowd ---------- */
-const crowdBlocks = [];
-(function buildArena() {
-  const deck = [];
-  // Checkered stage tiles
-  for (let ix = -8; ix <= 8; ix++) {
-    for (let iz = -4; iz <= 4; iz++) {
-      const ck = (ix + iz) & 1;
-      deck.push([3.2, 1.2, 3.2, ix * 3.2, -0.6, iz * 3.2, ck ? 0x16398F : 0x0F296E]);
-    }
-  }
-  // Golden front & side stage trim
-  deck.push([56, 0.65, 1.1, 0, 0.25, 14.6, 0xFFD426]);
-  deck.push([56, 0.65, 1.1, 0, 0.25, -14.6, 0x38BDF8]);
-  // Raised back arch pillars
-  [-24, 24].forEach((x) => {
-    deck.push([3.2, 20, 3.2, x, 10, -14, 0x1E40AF]);
-    deck.push([4.2, 1.2, 4.2, x, 20.5, -14, 0xFFD426]);
-  });
-  deck.push([52, 2.2, 2.4, 0, 19.6, -14, 0x1D4ED8]);
-  deck.push([52, 0.7, 2.8, 0, 21.0, -14, 0xFFD426]);
-
-  // Tiered stadium bleachers behind podium
-  for (let r = 0; r < 3; r++) {
-    deck.push([48, 2.2 * (r + 1), 3.4, 0, 1.1 * (r + 1), -17 - r * 3.6, r % 2 ? 0x0B1E54 : 0x132C73]);
-  }
-  scene.add(new THREE.Mesh(mergedBoxes(deck), VM));
-
-  // Cheerful stadium spectators (2 alternating bounce groups for 2 draw calls)
-  const gA = [], gB = [];
-  const shirtCols = [0xFF6B3D, 0xFFD23F, 0x38BDF8, 0xE5578A, 0x4CC94C, 0xF8FAFC];
-  const skinCols = [0xF2C9A0, 0xD9A066, 0x8D5A3B];
-  for (let r = 0; r < 3; r++) {
-    const yBase = 2.2 * (r + 1);
-    const z = -17 - r * 3.6;
-    for (let x = -21, n = 0; x <= 21; x += 2.8, n++) {
-      if ((n + r) % 4 === 0) continue; // natural gaps
-      const list = (n + r) % 2 ? gA : gB;
-      const sc = shirtCols[(n * 3 + r) % shirtCols.length];
-      const sk = skinCols[(n + r * 2) % skinCols.length];
-      list.push([1.4, 1.7, 1.3, x, yBase + 0.85, z, sc], [1.1, 1.1, 1.1, x, yBase + 2.25, z, sk]);
-    }
-  }
-  [gA, gB].forEach((lst, i) => {
-    const m = new THREE.Mesh(mergedBoxes(lst), VM);
-    scene.add(m);
-    crowdBlocks.push({ mesh: m, ph: i * Math.PI });
-  });
-})();
-
-/* ---------- Giant Voxel Trophy (Final Cup Finale) ---------- */
-const trophyGroup = (function buildTrophy() {
-  const L = [];
-  const gold = 0xFFD426, goldHi = 0xFFF3B0, baseDark = 0x1E293B, trim = 0xF59E0B;
-  L.push([3.6, 0.9, 3.6, 0, 0.45, 0, baseDark]);
-  L.push([2.8, 0.5, 2.8, 0, 1.15, 0, trim]);
-  L.push([1.1, 1.8, 1.1, 0, 2.3, 0, gold]);
-  L.push([3.6, 0.6, 3.6, 0, 3.5, 0, gold]);
-  L.push([4.4, 2.8, 4.4, 0, 5.2, 0, gold]);
-  L.push([4.8, 0.55, 4.8, 0, 6.7, 0, goldHi]);
-  // Handles
-  L.push([0.9, 1.8, 0.9, -2.8, 5.3, 0, trim]);
-  L.push([0.9, 1.8, 0.9, 2.8, 5.3, 0, trim]);
-  L.push([1.0, 0.6, 0.9, -2.3, 6.1, 0, gold]);
-  L.push([1.0, 0.6, 0.9, 2.3, 6.1, 0, gold]);
-  const mesh = new THREE.Mesh(mergedBoxes(L), new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.25, metalness: 0.45, emissive: 0x78350F, emissiveIntensity: 0.22
-  }));
-  const grp = new THREE.Group();
-  grp.add(mesh);
-  grp.position.set(0, -10, 6.8);
-  grp.visible = false;
-  scene.add(grp);
-  return grp;
-})();
-
-/* ---------- Floating Gold Voxel Crown ---------- */
+/* ---------- Minimal Gold Crown ---------- */
 const crownMesh = (function buildCrown() {
   const L = [];
   const g = 0xFFD426, gem = 0xEF4444, gem2 = 0x38BDF8;
-  L.push([3.2, 0.9, 3.2, 0, 0.45, 0, g]);
-  [-1.15, 1.15].forEach((x) => [-1.15, 1.15].forEach((z) => L.push([0.85, 1.0, 0.85, x, 1.4, z, g])));
-  L.push([0.75, 0.75, 0.4, 0, 0.55, 1.65, gem]);
-  L.push([0.75, 0.75, 0.4, -1.1, 0.55, 1.65, gem2]);
-  L.push([0.75, 0.75, 0.4, 1.1, 0.55, 1.65, gem2]);
+  L.push([3.0, 0.85, 3.0, 0, 0.42, 0, g]);
+  [-1.08, 1.08].forEach((x) => [-1.08, 1.08].forEach((z) => L.push([0.8, 0.95, 0.8, x, 1.32, z, g])));
+  L.push([0.7, 0.7, 0.35, 0, 0.5, 1.55, gem]);
+  L.push([0.7, 0.7, 0.35, -1.0, 0.5, 1.55, gem2]);
+  L.push([0.7, 0.7, 0.35, 1.0, 0.5, 1.55, gem2]);
   const m = new THREE.Mesh(mergedBoxes(L), new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.22, metalness: 0.5, emissive: 0xB45309, emissiveIntensity: 0.28
+    vertexColors: true, roughness: 0.24, metalness: 0.45, emissive: 0xB45309, emissiveIntensity: 0.24
   }));
   m.visible = false;
   scene.add(m);
   return m;
 })();
 
-/* ---------- Confetti Particle System ---------- */
-const CONF_N = 140;
+/* ---------- Light Sparkle Accent (Kept minimal so scores stay crisp) ---------- */
+const CONF_N = 32;
 const confMesh = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), CONF_N);
 confMesh.frustumCulled = false;
 confMesh.count = 0;
 scene.add(confMesh);
-const CONF_COLS = [0xFFD426, 0x38BDF8, 0xFF6B3D, 0x4ADE80, 0xF472B6, 0xFFFFFF];
+const CONF_COLS = [0xFFD426, 0x7DD3FC, 0xFFFFFF, 0x4ADE80];
 const bits = [];
 for (let i = 0; i < CONF_N; i++) bits.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, l: 0, c: CONF_COLS[i % CONF_COLS.length] });
 
@@ -317,17 +231,17 @@ function burst(x, y, z, count, speed) {
     if (b.l <= 0) {
       n++;
       const a = R() * Math.PI * 2;
-      const sp = (0.35 + R() * 0.65) * (speed || 18);
-      b.x = x + (R() - 0.5) * 2.5;
+      const sp = (0.35 + R() * 0.6) * (speed || 15);
+      b.x = x + (R() - 0.5) * 1.8;
       b.y = y;
-      b.z = z + (R() - 0.5) * 2.0;
+      b.z = z + (R() - 0.5) * 1.5;
       b.vx = Math.cos(a) * sp;
-      b.vz = Math.sin(a) * sp * 0.7;
-      b.vy = 12 + R() * 18;
+      b.vz = Math.sin(a) * sp * 0.6;
+      b.vy = 10 + R() * 14;
       b.rx = R() * 6;
       b.ry = R() * 6;
-      b.l = 1.6 + R() * 0.9;
-      b.c = CONF_COLS[(i + Math.floor(R() * 6)) % CONF_COLS.length];
+      b.l = 1.15 + R() * 0.55;
+      b.c = CONF_COLS[(i + Math.floor(R() * 4)) % CONF_COLS.length];
     }
   }
 }
@@ -340,19 +254,19 @@ function stepConfetti(dt) {
     if (b.l > 0) {
       b.l -= dt;
       b.vy -= 26 * dt;
-      b.vx *= Math.exp(-1.1 * dt);
-      b.vz *= Math.exp(-1.1 * dt);
+      b.vx *= Math.exp(-1.4 * dt);
+      b.vz *= Math.exp(-1.4 * dt);
       b.x += b.vx * dt;
       b.y = Math.max(0.2, b.y + b.vy * dt);
       b.z += b.vz * dt;
       b.rx += dt * 7;
       b.ry += dt * 5;
       if (b.l > 0) {
-        const sc = Math.min(1, b.l * 2.5) * 0.42;
+        const sc = Math.min(1, b.l * 2.5) * 0.34;
         P.set(b.x, b.y, b.z);
         E.set(b.rx, b.ry, 0);
         Q.setFromEuler(E);
-        S.set(sc * 1.4, sc * 0.5, sc);
+        S.set(sc * 1.3, sc * 0.6, sc);
         M4.compose(P, Q, S);
         confMesh.setMatrixAt(active, M4);
         confMesh.setColorAt(active, COL.setHex(b.c));
@@ -431,75 +345,83 @@ function setExpr(a, e) {
 
 /* ---------- Rank Podium Slots (#3 Left, #1 Center-Left, #2 Center-Right, #4 Right) ---------- */
 const SLOT_POS = {
-  1: { x: -4.2, z: 1.6 },
-  2: { x: 4.2, z: 1.0 },
-  3: { x: -12.8, z: -0.4 },
-  4: { x: 12.8, z: -0.8 },
+  1: { x: -4.2, z: 1.0 },
+  2: { x: 4.2, z: 0.6 },
+  3: { x: -12.6, z: -0.4 },
+  4: { x: 12.6, z: -0.8 },
 };
 const RANK_COLORS = {
-  1: { body: 0x2563EB, trim: 0xFFD426, cap: 0xFEF08A, em: 0xB45309 },
+  1: { body: 0x1D4ED8, trim: 0xFFD426, cap: 0xFEF08A, em: 0xB45309 },
   2: { body: 0x1E40AF, trim: 0xE2E8F0, cap: 0xF8FAFC, em: 0x475569 },
-  3: { body: 0x1D4ED8, trim: 0xFB923C, cap: 0xFED7AA, em: 0x7C2D12 },
+  3: { body: 0x1E3A8A, trim: 0xFB923C, cap: 0xFED7AA, em: 0x7C2D12 },
   4: { body: 0x0F296E, trim: 0x64748B, cap: 0x94A3B8, em: 0x1E293B },
 };
 
 const CHAR_SCA = 0.34;
-const FRONT_Z = 8.4;
+const FRONT_Z = 7.4;
 let actors = [];
 let sceneCfg = null;
 let seqT = 0;
-let beatsFired = { b4: false, b3: false, b2: false, b1: false, crown: false, finale: false, done: false };
+let beatsFired = { b4: false, b3: false, b2: false, b1: false, crown: false, settled: false, done: false };
 let crownHolder = null;
 const crownPos = new THREE.Vector3(0, 22, 0);
 const crownFrom = new THREE.Vector3(0, 22, 0);
-const spotAim = new THREE.Vector3(0, 4, 2);
 let crownFlyT = 0;
-let finaleConfT = 0;
 let last = 0;
 let clock = 0;
 let reducedHoldT = 0;
 
+function notifyHub(type) {
+  if (window.parent && window.parent !== window) {
+    try {
+      window.parent.postMessage({ source: 'voxel-party-game', type }, '*');
+    } catch (e) {}
+  }
+}
+
+function notifyPodiumSettled() {
+  if (beatsFired.settled) return;
+  beatsFired.settled = true;
+  notifyHub('party:podium-settled');
+}
+
 function notifyPodiumDone() {
   if (beatsFired.done) return;
   beatsFired.done = true;
-  if (window.parent && window.parent !== window) {
-    try {
-      window.parent.postMessage({ source: 'voxel-party-game', type: 'party:podium-done' }, '*');
-    } catch (e) {}
-  }
+  notifyHub('party:podium-done');
 }
 
 function makePedestal(rank) {
   const rc = RANK_COLORS[rank] || RANK_COLORS[4];
   const grp = new THREE.Group();
-  const base = new THREE.Mesh(cube, MT(0x0B1E54));
-  base.scale.set(6.4, 0.7, 6.4);
-  base.position.y = 0.35;
+
+  const shadow = new THREE.Mesh(shadowDiscGeo, shadowDiscMat);
+  shadow.position.y = 0.02;
 
   const col = new THREE.Mesh(cube, MT(rc.body));
   col.scale.set(5.4, 1, 5.4);
-  col.position.y = 0.7;
+  col.position.y = 0.5;
 
   const collar = new THREE.Mesh(cube, MT(rc.trim, rc.em));
-  collar.scale.set(6.0, 0.55, 6.0);
-  collar.position.y = 1.7;
+  collar.scale.set(5.9, 0.5, 5.9);
+  collar.position.y = 1.4;
 
   const cap = new THREE.Mesh(cube, MT(rc.cap));
-  cap.scale.set(5.6, 0.25, 5.6);
-  cap.position.y = 2.0;
+  cap.scale.set(5.5, 0.24, 5.5);
+  cap.position.y = 1.75;
 
-  grp.add(base, col, collar, cap);
+  grp.add(shadow, col, collar, cap);
   scene.add(grp);
-  return { grp, base, col, collar, cap, rc };
+  return { grp, col, collar, cap, rc };
 }
 
 function setPedestalHeight(ped, h) {
-  const colH = Math.max(0.6, h - 1.0);
+  const colH = Math.max(0.7, h - 0.74);
   ped.col.scale.y = colH;
-  ped.col.position.y = 0.7 + colH * 0.5;
-  ped.collar.position.y = 0.7 + colH + 0.15;
-  ped.cap.position.y = 0.7 + colH + 0.45;
-  return 0.7 + colH + 0.58;
+  ped.col.position.y = colH * 0.5;
+  ped.collar.position.y = colH + 0.22;
+  ped.cap.position.y = colH + 0.54;
+  return colH + 0.66;
 }
 
 function clearActors() {
@@ -511,8 +433,6 @@ function clearActors() {
   actors = [];
   crownHolder = null;
   crownMesh.visible = false;
-  trophyGroup.visible = false;
-  document.querySelectorAll('.pop').forEach((p) => p.remove());
 }
 
 function scr(x, y, z) {
@@ -520,36 +440,50 @@ function scr(x, y, z) {
   return [(V.x + 1) * 0.5 * window.innerWidth, (1 - V.y) * 0.5 * window.innerHeight];
 }
 
-function popAt(t, x, y, z, cls) {
-  const [px, py] = scr(x, y, z);
-  const el = document.createElement('div');
-  el.className = 'pop' + (cls ? ' ' + cls : '');
-  el.textContent = t;
-  el.style.left = px + 'px';
-  el.style.top = py + 'px';
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 1100);
+function triggerNumberBump(el) {
+  if (!el) return;
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+  clearTimeout(el._bumpTimer);
+  el._bumpTimer = setTimeout(() => el.classList.remove('bump'), 220);
 }
 
 function pointsToHeight(pts) {
-  return 1.6 + Math.min(pts, 15) * 0.54;
+  return 1.2 + Math.min(pts, 15) * 0.36;
 }
 
 const TAP_EXPRS = ['smug', 'wink', 'fierce', 'surprised', 'panic', 'happy', 'dizzy'];
 
+function updateMatchPill(cfg) {
+  if (!cfg || (!cfg.gameCount && !cfg.isFinal)) {
+    matchPillEl.hidden = true;
+    return;
+  }
+  matchPillEl.hidden = false;
+  if (cfg.isFinal) {
+    matchPillEl.className = 'final';
+    matchPillEl.textContent = 'Final Standings';
+  } else {
+    matchPillEl.className = '';
+    const m = cfg.matchNumber || 1;
+    const total = cfg.gameCount || 3;
+    matchPillEl.textContent = `Match ${m} / ${total}`;
+  }
+}
+
 function buildPodiumScene(cfg) {
   sceneCfg = cfg;
   clearActors();
+  updateMatchPill(cfg);
   seqT = reduce ? 10 : 0;
   reducedHoldT = 0;
-  beatsFired = { b4: false, b3: false, b2: false, b1: false, crown: false, finale: false, done: false };
+  beatsFired = { b4: false, b3: false, b2: false, b1: false, crown: false, settled: false, done: false };
   crownFlyT = 0;
-  finaleConfT = 0;
 
   const list = Array.isArray(cfg.standings) ? cfg.standings : [];
   if (!list.length) return;
 
-  // Sort left-to-right by pedestal X so entrance drop order sweeps cleanly across the stage
   const ordered = list.slice().sort((a, b) => {
     const sa = SLOT_POS[a.totalRank] || SLOT_POS[1];
     const sb = SLOT_POS[b.totalRank] || SLOT_POS[1];
@@ -604,26 +538,22 @@ function buildPodiumScene(cfg) {
     const startH = pointsToHeight(entry.prevPoints);
     const endH = pointsToHeight(entry.totalPoints);
 
-    // Pedestal sits steadily in its rank slot (never awkwardly swaps sideways)
     const ped = makePedestal(entry.totalRank);
     ped.grp.position.set(slot.x, 0, slot.z);
     const initialTopY = setPedestalHeight(ped, reduce ? endH : startH);
 
-    // Floating Tag DOM
+    // Number-only score anchored cleanly above each character (no labels underneath)
     const tag = document.createElement('div');
-    tag.className = 'p-tag';
+    tag.className = 'p-tag' + (reduce && entry.totalRank === 1 ? ' is-leader' : '');
     const shownPts = reduce ? entry.totalPoints : entry.prevPoints;
-    tag.innerHTML = `
-      <span class="p-rank r${entry.totalRank}"${reduce ? '' : ' style="display:none"'}>#${entry.totalRank}</span>
-      <span class="p-name${entry.isHuman ? ' me' : ''}">${entry.label}</span>
-      <span class="p-pts">${shownPts}</span>
-    `;
+    tag.innerHTML = `<span class="p-pts">${shownPts}</span>`;
     if (!reduce) tag.style.opacity = '0';
     tagsEl.appendChild(tag);
 
     const ph = idx * 1.45;
     const frontX = slot.x;
     const frontZ = FRONT_Z;
+    const gain = Math.max(0, Number(entry.totalPoints || 0) - Number(entry.prevPoints || 0));
     const actor = {
       entry,
       idx,
@@ -636,28 +566,30 @@ function buildPodiumScene(cfg) {
       zz,
       ped,
       tag,
-      rankEl: tag.querySelector('.p-rank'),
       ptsEl: tag.querySelector('.p-pts'),
       expr: null,
       blinkIn: 1.5 + R() * 2,
       bl: 0,
       ph,
       phase: reduce ? 'onPedestal' : 'waitingDrop',
-      dropAt: 0.08 + idx * 0.16,
+      dropAt: 0.05 + idx * 0.12,
       dropT: 0,
       jumpT: 0,
-      jumpDur: entry.roundPoints === 3 ? 0.46 : 0.42,
+      jumpDur: entry.roundPoints === 3 ? 0.44 : 0.40,
       frontX,
       frontZ,
       pedX: slot.x,
       pedZ: slot.z,
       x: reduce ? slot.x : frontX,
-      y: reduce ? initialTopY : 25,
+      y: reduce ? initialTopY : 24,
       z: reduce ? slot.z : frontZ,
       pedH: reduce ? endH : startH,
       targetPedH: reduce ? endH : startH,
       topY: initialTopY,
       shownPts,
+      countFromPts: entry.prevPoints,
+      countDur: gain > 0 ? Math.max(0.32, gain * 0.22) : 0.25,
+      countT: reduce ? 1 : 0,
       q: 0,
       qv: 0,
       hop: 0,
@@ -675,16 +607,10 @@ function buildPodiumScene(cfg) {
     actors.push(actor);
   });
 
-  spotAim.set(0, 4, 2);
-
   if (reduce) {
     crownHolder = actors.find((a) => a.entry.totalRank === 1) || actors[0];
     crownMesh.visible = true;
-    beatsFired = { b4: true, b3: true, b2: true, b1: true, crown: true, finale: !!cfg.isFinal, done: false };
-    if (cfg.isFinal) {
-      trophyGroup.visible = true;
-      trophyGroup.position.set(0, 0.2, 7.2);
-    }
+    beatsFired = { b4: true, b3: true, b2: true, b1: true, crown: true, settled: false, done: false };
   }
 }
 
@@ -695,42 +621,33 @@ function startActorJump(roundRank) {
   a.jumpT = 0;
   if (a.entry.roundPoints === 3) a.spin = Math.PI * 2;
   SFX.jump(4 - roundRank);
-  spotAim.set(a.pedX, a.topY + 4, a.pedZ);
 }
 
 function awardScoreOnLand(a) {
   if (a.scored) return;
   a.scored = true;
   a.targetPedH = pointsToHeight(a.entry.totalPoints);
-  a.shownPts = a.entry.totalPoints;
-  a.ptsEl.textContent = String(a.shownPts);
-  a.rankEl.style.display = '';
-  a.q = -0.36;
-  a.qv = 11;
+  a.countFromPts = a.entry.prevPoints;
+  a.countT = 0;
+  a.q = -0.34;
+  a.qv = 10;
 
   const pts = a.entry.roundPoints;
   if (pts === 3) {
-    a.hopV = 15;
-    popAt('+3', a.pedX, a.topY + 9.5, a.pedZ);
-    burst(a.pedX, a.topY + 5, a.pedZ, 34, 24);
+    a.hopV = 14;
+    burst(a.pedX, a.topY + 5, a.pedZ, 12, 18);
     SFX.win1();
-    SFX.confetti();
   } else if (pts === 2) {
-    a.hopV = 10;
-    popAt('+2', a.pedX, a.topY + 9, a.pedZ);
-    burst(a.pedX, a.topY + 4, a.pedZ, 16, 17);
+    a.hopV = 9.5;
+    burst(a.pedX, a.topY + 4, a.pedZ, 7, 14);
     SFX.rise(2);
   } else if (pts === 1) {
-    a.hopV = 7.5;
-    popAt('+1', a.pedX, a.topY + 8.5, a.pedZ);
-    burst(a.pedX, a.topY + 3.5, a.pedZ, 8, 12);
+    a.hopV = 7.2;
     SFX.rise(1);
   } else {
-    a.q = 0.28;
-    popAt('0', a.pedX, a.topY + 8, a.pedZ, 'zero');
+    a.q = 0.25;
     SFX.tick();
   }
-  spotAim.set(a.pedX, a.topY + 4, a.pedZ);
 }
 
 function triggerCrownReveal() {
@@ -738,62 +655,64 @@ function triggerCrownReveal() {
   beatsFired.crown = true;
   const leader = actors.find((a) => a.entry.totalRank === 1) || actors[0];
   if (!leader) return;
+  actors.forEach((a) => {
+    a.tag.classList.toggle('is-leader', a === leader);
+  });
   crownHolder = leader;
-  crownFrom.set(leader.pedX, leader.topY + 22, leader.pedZ);
-  crownFlyT = 0.58;
+  crownFrom.set(leader.pedX, leader.topY + 21, leader.pedZ);
+  crownFlyT = 0.54;
   crownMesh.visible = true;
   SFX.crown();
-  burst(leader.pedX, leader.topY + 10, leader.pedZ, 26, 20);
-  spotAim.set(leader.pedX, pointsToHeight(leader.entry.totalPoints) + 4, leader.pedZ);
+  if (sceneCfg && sceneCfg.isFinal) {
+    SFX.confetti();
+    burst(leader.pedX, leader.topY + 9, leader.pedZ, 22, 18);
+  }
 }
 
 function stepTimeline(dt) {
   if (!sceneCfg) return;
   if (reduce) {
     reducedHoldT += dt;
-    if (reducedHoldT >= (sceneCfg.isFinal ? 2.8 : 2.0)) notifyPodiumDone();
+    if (reducedHoldT >= 0.8 && !beatsFired.settled) notifyPodiumSettled();
+    if (!sceneCfg.isFinal && reducedHoldT >= 4.0) notifyPodiumDone();
     return;
   }
   seqT += dt;
-  // Spaced one-by-one pedestal leaps & score announcements (4th -> 3rd -> 2nd -> 1st)
-  if (seqT >= 1.05 && !beatsFired.b4) { beatsFired.b4 = true; startActorJump(4); }
-  if (seqT >= 2.00 && !beatsFired.b3) { beatsFired.b3 = true; startActorJump(3); }
-  if (seqT >= 2.95 && !beatsFired.b2) { beatsFired.b2 = true; startActorJump(2); }
-  if (seqT >= 3.90 && !beatsFired.b1) { beatsFired.b1 = true; startActorJump(1); }
-  if (seqT >= 4.95 && !beatsFired.crown) triggerCrownReveal();
+  // Unhurried full sequence: drop-in -> 4th -> 3rd -> 2nd -> 1st -> crown -> full celebration
+  if (seqT >= 0.90 && !beatsFired.b4) { beatsFired.b4 = true; startActorJump(4); }
+  if (seqT >= 1.70 && !beatsFired.b3) { beatsFired.b3 = true; startActorJump(3); }
+  if (seqT >= 2.50 && !beatsFired.b2) { beatsFired.b2 = true; startActorJump(2); }
+  if (seqT >= 3.30 && !beatsFired.b1) { beatsFired.b1 = true; startActorJump(1); }
+  if (seqT >= 4.55 && !beatsFired.crown) triggerCrownReveal();
+  if (seqT >= 5.25 && !beatsFired.settled) notifyPodiumSettled();
 
-  if (sceneCfg.isFinal && seqT >= 5.20 && !beatsFired.finale) {
-    beatsFired.finale = true;
-    trophyGroup.visible = true;
-    trophyGroup.position.set(0, -10, 7.2);
-    SFX.win1();
-    SFX.confetti();
-    burst(0, 7, 7.2, 55, 28);
+  // Intermediate rounds advance cleanly after full celebration; Final Standings stays open until Continue
+  if (!sceneCfg.isFinal && seqT >= 9.20) {
+    notifyPodiumDone();
   }
-  if (sceneCfg.isFinal && beatsFired.finale) {
-    finaleConfT -= dt;
-    if (finaleConfT <= 0) {
-      finaleConfT = 1.65;
-      burst((R() - 0.5) * 16, 13, (R() - 0.5) * 4, 24, 22);
-    }
-  }
-  // Short deliberate pause after all scores & crown settle before advancing
-  const doneAt = sceneCfg.isFinal ? 8.40 : 6.90;
-  if (seqT >= doneAt) notifyPodiumDone();
 }
 
 function stepActor(a, dt, t) {
-  // Pedestal hydraulic rise with crisp spring-like ease
   a.pedH += (a.targetPedH - a.pedH) * (1 - Math.exp(-9.5 * dt));
   a.ped.grp.position.set(a.pedX, 0, a.pedZ);
   a.topY = setPedestalHeight(a.ped, a.pedH);
 
-  // Squash & stretch + bounce physics
+  // Add smoothly onto the existing score number on landing
+  if (a.scored && a.countT < 1) {
+    a.countT = Math.min(1, a.countT + dt / a.countDur);
+    const cur = Math.round(a.countFromPts + (a.entry.totalPoints - a.countFromPts) * a.countT);
+    if (cur !== a.shownPts) {
+      a.shownPts = cur;
+      a.ptsEl.textContent = String(cur);
+      triggerNumberBump(a.ptsEl);
+    }
+  }
+
   if (a.hopV !== 0 || a.hop > 0) {
     a.hopV -= 46 * dt;
     a.hop += a.hopV * dt;
     if (a.hop <= 0) {
-      if (a.hopV < -6) a.qv = 9;
+      if (a.hopV < -6) a.qv = 8;
       a.hop = 0;
       a.hopV = 0;
     }
@@ -801,7 +720,6 @@ function stepActor(a, dt, t) {
   a.qv += (-150 * a.q - 11 * a.qv) * dt;
   a.q += a.qv * dt;
 
-  // Stage choreography position & pose
   const c = a.c, tgt = a.tgt;
   Object.assign(tgt, defaultPoseTarget());
   let ex = a.animal.expr || 'neutral';
@@ -817,7 +735,7 @@ function stepActor(a, dt, t) {
       a.tag.style.opacity = '1';
       a.x = a.frontX;
       a.z = a.frontZ;
-      a.y = 25;
+      a.y = 24;
     } else {
       return;
     }
@@ -825,48 +743,41 @@ function stepActor(a, dt, t) {
 
   if (a.phase === 'dropping') {
     a.dropT += dt;
-    const u = cl(a.dropT / 0.28, 0, 1);
+    const u = cl(a.dropT / 0.26, 0, 1);
     const ease = u * u;
     a.x = a.frontX;
     a.z = a.frontZ;
-    a.y = 25 * (1 - ease);
-    tgt.armL_z = 2.55;
-    tgt.armR_z = 2.55;
-    tgt.legL_x = -0.35;
-    tgt.legR_x = 0.35;
-    tgt.headPitch = -0.22;
+    a.y = 24 * (1 - ease);
+    tgt.armL_z = 2.4;
+    tgt.armR_z = 2.4;
+    tgt.headPitch = -0.18;
     ex = 'surprised';
     rate = 26;
     if (u >= 1) {
       a.phase = 'frontIdle';
       a.y = 0;
-      a.q = -0.36;
-      a.qv = 11;
+      a.q = -0.32;
+      a.qv = 10;
       SFX.land();
-      burst(a.frontX, 1.2, a.frontZ, 6, 9);
     }
   } else if (a.phase === 'frontIdle') {
     a.x = a.frontX;
     a.z = a.frontZ;
     a.y = 0;
-    poseIdle(c, tgt, t, dt, { baseY: 0.14, breathAmp: 0.22, armOut: 1.05, lookAmp: 0.55 });
-    ex = 'fierce';
+    poseIdle(c, tgt, t, dt, { baseY: 0.14, breathAmp: 0.2, armOut: 1.0, lookAmp: 0.45 });
   } else if (a.phase === 'jumping') {
     a.jumpT += dt;
     const u = cl(a.jumpT / a.jumpDur, 0, 1);
     const easeX = 1 - Math.pow(1 - u, 1.4);
-    const arcH = a.entry.roundPoints === 3 ? 11.5 : 8.5;
+    const arcH = a.entry.roundPoints === 3 ? 11.0 : 8.0;
     a.x = a.frontX + (a.pedX - a.frontX) * easeX;
     a.z = a.frontZ + (a.pedZ - a.frontZ) * easeX;
     a.y = a.topY * u + Math.sin(u * Math.PI) * arcH;
     const tuck = Math.sin(u * Math.PI);
-    tgt.armL_z = 2.3 * tuck + 0.5;
-    tgt.armR_z = 2.3 * tuck + 0.5;
-    tgt.armL_x = -0.45 * tuck;
-    tgt.armR_x = -0.45 * tuck;
-    tgt.legL_x = -0.65 * tuck;
-    tgt.legR_x = 0.55 * tuck;
-    tgt.lean = 0.22 * (1 - u);
+    tgt.armL_z = 2.2 * tuck + 0.5;
+    tgt.armR_z = 2.2 * tuck + 0.5;
+    tgt.legL_x = -0.6 * tuck;
+    tgt.legR_x = 0.5 * tuck;
     ex = a.entry.roundPoints === 3 ? 'wink' : 'happy';
     rate = 24;
     if (u >= 1) {
@@ -878,7 +789,6 @@ function stepActor(a, dt, t) {
       awardScoreOnLand(a);
     }
   } else {
-    // onPedestal
     a.x = a.pedX;
     a.z = a.pedZ;
     a.y = a.topY;
@@ -886,63 +796,46 @@ function stepActor(a, dt, t) {
 
     a.tapT = Math.max(0, a.tapT - dt);
     if (a.tapT > 0) {
-      const tp = Math.sin((a.tapT / 0.85) * Math.PI);
-      tgt.armL_z = 2.4 * tp + 0.5;
-      tgt.armR_z = 2.4 * tp + 0.5;
-      tgt.headPitch = -0.18 * tp;
-      tgt.bodyYaw = Math.sin(t * 14) * 0.25;
+      const tp = Math.sin((a.tapT / 0.8) * Math.PI);
+      tgt.armL_z = 2.3 * tp + 0.5;
+      tgt.armR_z = 2.3 * tp + 0.5;
+      tgt.headPitch = -0.15 * tp;
       ex = a.tapExpr || 'smug';
       rate = 26;
     } else if (!beatsFired.crown) {
-      // Immediate reaction to the points just earned this round
-      if (a.entry.roundPoints === 3) {
+      if (a.entry.roundPoints >= 2) {
         poseWin(c, tgt, t);
-        ex = Math.floor(t * 3) % 2 === 0 ? 'happy' : 'wink';
-        extraY = Math.abs(Math.sin(t * 6 + a.ph)) * 1.4;
-        rate = 22;
-      } else if (a.entry.roundPoints === 2) {
-        poseIdle(c, tgt, t, dt, { baseY: 0.2, breathAmp: 0.25, armOut: 1.35, lookAmp: 0.25 });
-        tgt.armR_z = 2.35;
-        tgt.armR_x = -0.35 + Math.sin(t * 12) * 0.2;
-        ex = 'smug';
-        rate = 22;
+        ex = a.entry.roundPoints === 3 ? 'happy' : 'smug';
+        extraY = a.entry.roundPoints === 3 ? Math.abs(Math.sin(t * 5.8 + a.ph)) * 1.1 : 0;
+        rate = 20;
       } else if (a.entry.roundPoints === 1) {
-        poseIdle(c, tgt, t, dt, { baseY: 0.16, breathAmp: 0.22, armOut: 1.15, lookAmp: 0.35 });
+        poseIdle(c, tgt, t, dt, { baseY: 0.14, breathAmp: 0.2, armOut: 1.1, lookAmp: 0.3 });
         ex = 'happy';
       } else {
         poseStun(c, tgt, t);
-        tgt.lean = 0.22;
-        tgt.headPitch = 0.28;
+        tgt.lean = 0.2;
+        tgt.headPitch = 0.24;
         ex = 'dizzy';
         rate = 14;
       }
     } else {
-      // Settled Cup Standings personality after crown reveal
       const r = a.entry.totalRank;
       if (r === 1) {
         poseWin(c, tgt, t);
-        tgt.legSpread = 0.14;
-        const cycle = Math.floor((t + a.ph) * 0.65) % 3;
-        ex = cycle === 0 ? 'happy' : (cycle === 1 ? 'smug' : 'wink');
-        extraY = reduce ? 0 : Math.abs(Math.sin(t * 5.2 + a.ph)) * 1.5;
+        ex = 'happy';
+        extraY = reduce ? 0 : Math.abs(Math.sin(t * 5.0 + a.ph)) * 1.2;
         rate = 20;
       } else if (r === 2) {
-        poseIdle(c, tgt, t, dt, { baseY: 0.18, breathAmp: 0.26, armOut: 1.0, lookAmp: 0.2 });
-        tgt.armR_z = 2.1;
-        tgt.armR_x = -0.4 + Math.sin(t * 9 + a.ph) * 0.18;
-        tgt.headYaw = -0.35;
-        ex = Math.floor(t * 0.6) % 2 ? 'cool' : 'fierce';
-        rate = 18;
+        poseIdle(c, tgt, t, dt, { baseY: 0.16, breathAmp: 0.22, armOut: 1.0, lookAmp: 0.2 });
+        ex = 'cool';
       } else if (r === 3) {
-        poseIdle(c, tgt, t, dt, { baseY: 0.16, breathAmp: 0.22, armOut: 1.2, lookAmp: 0.4 });
+        poseIdle(c, tgt, t, dt, { baseY: 0.14, breathAmp: 0.2, armOut: 1.15, lookAmp: 0.3 });
         ex = 'happy';
       } else {
-        poseIdle(c, tgt, t, dt, { baseY: -0.1, breathAmp: 0.16, armOut: 0.65, lookAmp: 0.2 });
-        tgt.lean = 0.24;
-        tgt.headPitch = 0.24;
-        tgt.bodyRoll = Math.sin(t * 4.5 + a.ph) * 0.09;
-        tgt.headYaw = -0.45;
-        ex = Math.floor((t + a.ph) * 0.5) % 2 ? 'angry' : 'panic';
+        poseIdle(c, tgt, t, dt, { baseY: -0.05, breathAmp: 0.16, armOut: 0.75, lookAmp: 0.2 });
+        tgt.lean = 0.18;
+        tgt.headPitch = 0.18;
+        ex = 'neutral';
         rate = 14;
       }
     }
@@ -976,8 +869,9 @@ function stepActor(a, dt, t) {
     }
   }
 
-  // Update screen-projected nameplate above character head
-  const [px, py] = scr(a.x, totalY + 11.0, a.z);
+  // Anchor number cleanly above head (and clear of crown when worn)
+  const tagOffset = a === crownHolder && crownMesh.visible ? 11.8 : 9.8;
+  const [px, py] = scr(a.x, totalY + tagOffset, a.z);
   a.tag.style.transform = `translate(${px}px, ${py}px) translate(-50%, -100%)`;
 }
 
@@ -985,10 +879,10 @@ function layout() {
   const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
   camera.aspect = w / h;
   const tanHalfH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-  const distForWidth = 19.5 / (tanHalfH * Math.max(0.75, camera.aspect));
-  const dist = Math.max(50, distForWidth);
-  camPos.set(0, 16.0 + dist * 0.15, dist);
-  camLook.set(0, 6.8, 1.2);
+  const distForWidth = 21.5 / (tanHalfH * Math.max(0.75, camera.aspect));
+  const dist = Math.max(58, distForWidth);
+  camPos.set(0, 15.0 + dist * 0.14, dist);
+  camLook.set(0, 7.6, 0.5);
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
 }
@@ -1007,10 +901,9 @@ function onStageTap(e) {
   if (best) {
     best.tapIdx = (best.tapIdx + 1) % TAP_EXPRS.length;
     best.tapExpr = TAP_EXPRS[best.tapIdx];
-    best.tapT = 0.85;
-    best.hopV = 12.5;
-    best.q = -0.3;
-    burst(best.x, best.topY + 5, best.z, 10, 14);
+    best.tapT = 0.8;
+    best.hopV = 12;
+    best.q = -0.28;
     SFX.tap(0.85 + best.idx * 0.14);
   }
 }
@@ -1023,18 +916,15 @@ function tick(ms) {
 
   stepTimeline(dt);
 
-  spotTarget.position.lerp(spotAim, 1 - Math.exp(-9 * dt));
-
   for (let i = 0; i < actors.length; i++) stepActor(actors[i], dt, clock);
 
-  // Crown hover + smooth drop onto #1 leader
   if (crownHolder && crownMesh.visible) {
     const tx = crownHolder.x;
-    const ty = crownHolder.topY + crownHolder.hop + 10.1 + (reduce ? 0 : Math.sin(clock * 4) * 0.35);
+    const ty = crownHolder.topY + crownHolder.hop + 9.2 + (reduce ? 0 : Math.sin(clock * 4) * 0.28);
     const tz = crownHolder.z;
     if (crownFlyT > 0) {
       crownFlyT = Math.max(0, crownFlyT - dt);
-      const u = 1 - crownFlyT / 0.58;
+      const u = 1 - crownFlyT / 0.54;
       const ease = 1 - Math.pow(1 - u, 3);
       crownPos.set(
         crownFrom.x + (tx - crownFrom.x) * ease,
@@ -1048,21 +938,7 @@ function tick(ms) {
     crownMesh.rotation.y = clock * 1.4;
   }
 
-  // Final Cup rising trophy
-  if (trophyGroup.visible) {
-    const ty = reduce ? 0.2 : (0.2 + Math.sin(clock * 2.5) * 0.25);
-    trophyGroup.position.y += (ty - trophyGroup.position.y) * (1 - Math.exp(-6 * dt));
-    trophyGroup.rotation.y = clock * 0.9;
-  }
-
-  // Crowd cheering bounce
-  const crowdAmp = beatsFired.b1 ? 0.65 : 0.2;
-  crowdBlocks.forEach((cb) => {
-    cb.mesh.position.y = reduce ? 0 : Math.abs(Math.sin(clock * 6 + cb.ph)) * crowdAmp;
-  });
-
-  // Gentle camera breathing
-  const sway = reduce ? 0 : Math.sin(clock * 0.45) * 1.6;
+  const sway = reduce ? 0 : Math.sin(clock * 0.4) * 0.9;
   camera.position.set(camPos.x + sway, camPos.y, camPos.z);
   camera.lookAt(camLook);
   camera.updateMatrixWorld();

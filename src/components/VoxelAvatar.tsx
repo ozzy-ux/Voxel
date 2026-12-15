@@ -1,12 +1,56 @@
+import { useEffect, useState } from 'react';
 import { VOXEL_ANIMALS } from '../utils/characters';
+import {
+  generateAnimalPortraits,
+  getCachedAnimalPortraits,
+} from '../utils/voxelEngine';
 
 interface VoxelAvatarProps {
   animalIndex: number;
   className?: string;
+  prefer3D?: boolean;
 }
 
-export function VoxelAvatar({ animalIndex, className = 'h-12 w-12' }: VoxelAvatarProps) {
-  const animal = VOXEL_ANIMALS[animalIndex] ?? VOXEL_ANIMALS[0];
+export function VoxelAvatar({
+  animalIndex,
+  className = 'h-12 w-12',
+  prefer3D = true,
+}: VoxelAvatarProps) {
+  const safeIndex =
+    ((animalIndex % VOXEL_ANIMALS.length) + VOXEL_ANIMALS.length) %
+    VOXEL_ANIMALS.length;
+  const animal = VOXEL_ANIMALS[safeIndex] ?? VOXEL_ANIMALS[0];
+  const [portraits, setPortraits] = useState<string[] | null>(() =>
+    prefer3D ? getCachedAnimalPortraits() : null
+  );
+
+  useEffect(() => {
+    if (!prefer3D || portraits) return;
+    let active = true;
+    void generateAnimalPortraits().then((urls) => {
+      if (active && urls) {
+        setPortraits(urls);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [prefer3D, portraits]);
+
+  const portraitUrl = prefer3D && portraits ? portraits[safeIndex] : null;
+
+  if (portraitUrl) {
+    return (
+      <img
+        src={portraitUrl}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        referrerPolicy="no-referrer"
+        className={`object-contain select-none drop-shadow-[0_3px_0_rgba(7,25,61,0.45)] ${className}`}
+      />
+    );
+  }
 
   return (
     <svg

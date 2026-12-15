@@ -4,6 +4,7 @@ import {
   assignPlayerCharacter,
   DEFAULT_CHARACTER_SELECTION,
   normalizeCharacterSelection,
+  pickRandomAvailableAnimal,
   swapPlayerCharacters,
   VOXEL_ANIMALS,
 } from './characters';
@@ -46,4 +47,13 @@ test('normalizeCharacterSelection prevents invalid indices and duplicate players
     p1Animal: 0,
     p2Animal: 1,
   });
+});
+
+test('pickRandomAvailableAnimal avoids taken and current animal indices', () => {
+  for (let i = 0; i < 30; i++) {
+    const picked = pickRandomAvailableAnimal(1, 0);
+    assert.notEqual(picked, 1);
+    assert.notEqual(picked, 0);
+    assert.ok(picked >= 0 && picked < VOXEL_ANIMALS.length);
+  }
 });

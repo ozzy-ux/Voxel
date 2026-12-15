@@ -69,11 +69,11 @@ export function TitleScreen({
           <span className="flex items-center -space-x-1.5" aria-hidden="true">
             <VoxelAvatar
               animalIndex={characterSelection.p1Animal}
-              className={isCompact ? 'h-5 w-5' : 'h-6 w-6'}
+              className={isCompact ? 'h-6 w-6' : 'h-7 w-7 sm:h-8 sm:w-8'}
             />
             <VoxelAvatar
               animalIndex={characterSelection.p2Animal}
-              className={isCompact ? 'h-5 w-5' : 'h-6 w-6'}
+              className={isCompact ? 'h-6 w-6' : 'h-7 w-7 sm:h-8 sm:w-8'}
             />
           </span>
         </ChunkyButton>

@@ -38,6 +38,7 @@
 </style><script src="../bridge.js"></script></head><body>
 <div id="stage"></div><div id="tags"></div><div id="hud"></div><div id="timer" hidden></div><div id="big"></div>
 <div id="panel"></div>
+<div id="go" hidden><i id="knob"></i></div>
 <button id="fire2" type="button" hidden aria-label="P1 Fire"><span id="fl2">P1 FIRE</span><small id="fa2">&#x21BA;</small></button>
 <button id="fire" type="button" hidden aria-label="Fire"><span id="fl">FIRE</span><small id="fa">&#x21BA;</small></button>
 <button id="fs" type="button" aria-label="Fullscreen" hidden>&#x26F6;</button>
@@ -249,10 +250,10 @@ function mk(ai,k){const a=ANIMALS[ai],parts=build(a.make,a.pal),r=new THREE.Grou
   const ph=Math.random()*6;
   return {k,hubId:HUB_IDS[k],humanIdx:isHuman?k:-1,ai:!isHuman,name:a.name,idle:a.expr||'neutral',col,hex:'#'+col.toString(16).padStart(6,'0'),r,g,faces,zz,tk,body,wreck,barrel,bm,tag,tap,expr:null,blinking:0,blinkIn:2,bl:0,ph,rp:0,
     c:createRigAnim(ph),tgt:defaultPoseTarget(),q:0,qv:0,killT:0,prevHop:0,koSt:'',koT:0,exitX:0,exitZ:0,
-    x:0,z:0,h:0,inv:0,dir:1,hp:3,ammo:MAX_AMMO,relCool:0,alive:true,win:false,btn:false,fireHeld:false,holdT:0,moving:false,cd:0,rc:0,hurt:0,kills:0,kx:0,kz:0,ko:0,bn:0,mounted:true,
+    x:0,z:0,h:0,inv:0,dir:1,hp:3,ammo:MAX_AMMO,relCool:0,alive:true,win:false,btn:false,fireHeld:false,fireBtn:false,manualSteer:false,holdT:0,moving:false,cd:0,rc:0,hurt:0,kills:0,kx:0,kz:0,ko:0,bn:0,mounted:true,
     relT:0,gap:0,tol:.1,rng:30,sm:0,tl:0,trr:0,dust:0,st:0,avx:0,avy:0,avz:0};}
 const face=(f,e)=>{if(f.expr!==e)setExpr(f,e);};
-function reset(f,x,z){Object.assign(f,{x,z,h:Math.atan2(-x,-z)+(R()<.5?1.15:-1.15),inv:0,dir:R()<.5?1:-1,hp:3,ammo:MAX_AMMO,relCool:0,alive:true,win:false,btn:false,fireHeld:false,holdT:0,moving:false,cd:.4,rc:0,hurt:0,kills:0,kx:0,kz:0,ko:0,bn:0,mounted:true,relT:0,gap:1.6+R()*1.6,tol:.07+R()*.09,rng:26+R()*10,sm:0,dust:0,avx:0,avy:0,avz:0,q:0,qv:0,killT:0,prevHop:0,koSt:'',koT:0,exitX:0,exitZ:0});
+function reset(f,x,z){Object.assign(f,{x,z,h:Math.atan2(-x,-z)+(R()<.5?1.15:-1.15),inv:0,dir:R()<.5?1:-1,hp:3,ammo:MAX_AMMO,relCool:0,alive:true,win:false,btn:false,fireHeld:false,fireBtn:false,manualSteer:false,holdT:0,moving:false,cd:.4,rc:0,hurt:0,kills:0,kx:0,kz:0,ko:0,bn:0,mounted:true,relT:0,gap:1.6+R()*1.6,tol:.07+R()*.09,rng:26+R()*10,sm:0,dust:0,avx:0,avy:0,avz:0,q:0,qv:0,killT:0,prevHop:0,koSt:'',koT:0,exitX:0,exitZ:0});
   Object.assign(f.c,defaultPoseTarget(),{walkPhase:0});Object.assign(f.tgt,defaultPoseTarget());
   if(f.r.parent!==f.tk)f.tk.add(f.r);f.r.position.set(0,1.4,-1.6);f.r.rotation.set(0,0,0);f.r.scale.setScalar(SCA);f.r.visible=true;
   f.g.legL.visible=false;f.g.legR.visible=false;
@@ -283,7 +284,7 @@ function updHud(){fighters.forEach(f=>{f.pp.forEach((e,j)=>e.classList.toggle('o
 
 function tryFire(f){if(!f||!f.alive||mode!=='play'||f.cd>0)return;if(f.ammo>0)fire(f);else if(!f.ai)SFX.empty();}
 function press(f){if(f.btn||!f.alive||mode!=='play')return;f.btn=true;f.holdT=0;tryFire(f);}
-function release(f){if(!f.btn)return;f.btn=false;f.moving=false;f.dir=-f.dir;}
+function release(f){if(!f.btn)return;f.btn=false;const st=ctrl?ctrl.getStick(f.humanIdx):{m:0};if(st.m<=.12)f.moving=false;f.dir=-f.dir;}
 function fire(f){f.ammo=Math.max(0,f.ammo-1);f.relCool=RELOAD_T;f.cd=CD;f.rc=1;f.qv=9;const ux=Math.sin(f.h),uz=Math.cos(f.h);
   if(shots.length<MAX_SHOTS)shots.push({x:f.x+ux*4.5,z:f.z+uz*4.5,ux,uz,h:f.h,from:f,age:0,tr:0,bounces:0});
   burst(f.x+ux*4.8,2.1,f.z+uz*4.8,6,[0xFFD23F,0xFF6B3D,0xFFFFFF],11);
@@ -300,6 +301,7 @@ function step(f,dt){f.cd-=dt;f.rc=Math.max(0,f.rc-dt*5);f.hurt-=dt;f.inv-=dt;
     const st=ctrl?ctrl.getStick(f.humanIdx):{m:0,a:0};
     const steerActive=st.m>.12;
     if(steerActive){
+      f.manualSteer=true;
       f.moving=true;
       f.h+=wr(st.a-f.h)*(1-Math.exp(-13*dt));
       const ux=Math.sin(f.h),uz=Math.cos(f.h),spd=TSP*Math.min(1,st.m);
@@ -313,7 +315,7 @@ function step(f,dt){f.cd-=dt;f.rc=Math.max(0,f.rc-dt*5);f.hurt-=dt;f.inv-=dt;
         f.st-=dt;if(f.st<=0){f.st=.13;SFX.eng();}}
     }else{
       f.moving=false;
-      if(showTouchButtons())f.h=wr(f.h+f.dir*SPINW*dt);
+      if(!f.manualSteer)f.h=wr(f.h+f.dir*SPINW*dt);
     }
   }
   const d=Math.exp(-6*dt);f.x+=f.kx*dt;f.z+=f.kz*dt;f.kx*=d;f.kz*=d;
@@ -443,7 +445,7 @@ function pose(f,idx,dt,t){const c=f.c,g=f.g,tgt=f.tgt;
   f.killT=Math.max(0,f.killT-dt);
   if(!f.alive){f.hurt=Math.max(0,f.hurt-dt);f.rc=Math.max(0,f.rc-dt*5);}
   let ex=f.idle,rate=18;
-  const spin=f.alive&&!f.btn&&mode==='play'&&!f.win;
+  const spin=f.alive&&!f.btn&&!f.moving&&mode==='play'&&!f.win&&(f.ai||!f.manualSteer);
 
   if(!f.mounted){
     if(f.koSt==='fly'){
@@ -617,23 +619,26 @@ let fp=null,fp2=null;
 function rightFighter(){return humanCount===2?fighters[1]:fighters[0];}
 ctrl=window.PartyBridge?PartyBridge.createDualControls(renderer.domElement,{radius:48,canControl:()=>mode==='count'||mode==='play',onWakeAudio:ac}):null;
 addEventListener('touchstart',()=>{hasTouch=true;},{once:true,passive:true});
-fb.addEventListener('pointerdown',e=>{e.preventDefault();ac();if(e.pointerType==='touch')hasTouch=true;if(fp!==null)return;fp=e.pointerId;try{fb.setPointerCapture(e.pointerId);}catch(_){}fb.classList.add('dn');press(rightFighter());});
-function fup(e){if(e.pointerId!==fp)return;fp=null;fb.classList.remove('dn');if(rightFighter())release(rightFighter());}
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')hasTouch=true;},{passive:true});
+fb.addEventListener('pointerdown',e=>{e.preventDefault();ac();if(e.pointerType==='touch')hasTouch=true;if(fp!==null)return;fp=e.pointerId;try{fb.setPointerCapture(e.pointerId);}catch(_){}fb.classList.add('dn');const rf=rightFighter();if(rf){rf.manualSteer=false;press(rf);}});
+function fup(e){if(e.pointerId!==fp)return;fp=null;fb.classList.remove('dn');const rf=rightFighter();if(rf){rf.manualSteer=false;release(rf);}}
 fb.addEventListener('pointerup',fup);fb.addEventListener('pointercancel',fup);fb.addEventListener('lostpointercapture',fup);
-fb2.addEventListener('pointerdown',e=>{e.preventDefault();ac();if(e.pointerType==='touch')hasTouch=true;if(fp2!==null||humanCount<2)return;fp2=e.pointerId;try{fb2.setPointerCapture(e.pointerId);}catch(_){}fb2.classList.add('dn');press(fighters[0]);});
-function fup2(e){if(e.pointerId!==fp2)return;fp2=null;fb2.classList.remove('dn');if(fighters[0])release(fighters[0]);}
+fb2.addEventListener('pointerdown',e=>{e.preventDefault();ac();if(e.pointerType==='touch')hasTouch=true;if(fp2!==null||humanCount<2)return;fp2=e.pointerId;try{fb2.setPointerCapture(e.pointerId);}catch(_){}fb2.classList.add('dn');if(fighters[0]){fighters[0].manualSteer=false;press(fighters[0]);}});
+function fup2(e){if(e.pointerId!==fp2)return;fp2=null;fb2.classList.remove('dn');if(fighters[0]){fighters[0].manualSteer=false;release(fighters[0]);}}
 fb2.addEventListener('pointerup',fup2);fb2.addEventListener('pointercancel',fup2);fb2.addEventListener('lostpointercapture',fup2);
 [fb,fb2,renderer.domElement].forEach(el=>el.addEventListener('contextmenu',e=>e.preventDefault()));
-addEventListener('blur',()=>{fp=null;fp2=null;fb.classList.remove('dn');fb2.classList.remove('dn');fighters.forEach(f=>{f.fireHeld=false;release(f);});});
+addEventListener('blur',()=>{fp=null;fp2=null;fb.classList.remove('dn');fb2.classList.remove('dn');fighters.forEach(f=>{f.fireHeld=false;f.fireBtn=false;release(f);});});
+function fireKeyDown(f){if(!f||!f.alive||mode!=='play')return;const st=ctrl?ctrl.getStick(f.humanIdx):{m:0,a:0};if(st.m>.12){tryFire(f);}else if(!f.btn){f.fireBtn=true;press(f);}}
+function fireKeyUp(f){if(!f)return;f.fireHeld=false;if(f.fireBtn){f.fireBtn=false;release(f);}}
 addEventListener('keydown',e=>{ac();
   if(!panel.hidden&&(e.code==='Space'||e.code==='Enter')){if(e.code==='Enter'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(!e.repeat)start();return;}
   if(mode!=='play')return;
-  if(e.code==='Space'){e.preventDefault();if(!e.repeat&&fighters[0])tryFire(fighters[0]);}
-  else if(e.code==='Enter'||e.code==='ShiftRight'){e.preventDefault();const f=humanCount===2?fighters[1]:fighters[0];if(!e.repeat&&f)tryFire(f);}
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat&&fighters[0])fireKeyDown(fighters[0]);}
+  else if(e.code==='Enter'||e.code==='ShiftRight'){e.preventDefault();const f=humanCount===2?fighters[1]:fighters[0];if(!e.repeat&&f)fireKeyDown(f);}
 });
 addEventListener('keyup',e=>{
-  if(e.code==='Space'&&fighters[0])fighters[0].fireHeld=false;
-  else if(e.code==='Enter'||e.code==='ShiftRight'){const f=humanCount===2?fighters[1]:fighters[0];if(f)f.fireHeld=false;}
+  if(e.code==='Space'&&fighters[0])fireKeyUp(fighters[0]);
+  else if(e.code==='Enter'||e.code==='ShiftRight'){const f=humanCount===2?fighters[1]:fighters[0];if(f)fireKeyUp(f);}
 });
 addEventListener('resize',layout);
 VS.bindFullscreen($('fs'));

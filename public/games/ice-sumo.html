@@ -317,7 +317,11 @@ class IceSumoGame{
     this.pickupMesh.visible=false;
     this.iceGroup.add(this.pickupMesh);
 
-    this.resizeObserver=new ResizeObserver(()=>this.layout());
+    this.resizeRaf=0;
+    this.resizeObserver=new ResizeObserver(()=>{
+      if(this.disposed||this.resizeRaf)return;
+      this.resizeRaf=requestAnimationFrame(()=>{this.resizeRaf=0;this.layout();});
+    });
     this.resizeObserver.observe(stageEl);
     this.layout();
     this.camPos.copy(this.camTgt).addScaledVector(CAM_DIR,this.camBaseDist);
@@ -334,6 +338,7 @@ class IceSumoGame{
   dispose(){
     if(this.disposed)return;
     this.disposed=true;
+    if(this.resizeRaf){cancelAnimationFrame(this.resizeRaf);this.resizeRaf=0;}
     if(this.loop)this.loop.stop();
     if(this.resizeObserver)this.resizeObserver.disconnect();
     if(this.ctrl&&this.ctrl.destroy)this.ctrl.destroy();

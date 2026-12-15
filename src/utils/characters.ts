@@ -2,6 +2,8 @@ export interface VoxelAnimal {
   index: number;
   id: string;
   name: string;
+  tagline: string;
+  defaultExpr: string;
   primaryColor: string;
   secondaryColor: string;
   detailColor: string;
@@ -13,6 +15,8 @@ export const VOXEL_ANIMALS: readonly VoxelAnimal[] = [
     index: 0,
     id: 'fox',
     name: 'Fox',
+    tagline: 'Quick & Clever',
+    defaultExpr: 'happy',
     primaryColor: '#FF6B1A',
     secondaryColor: '#FFF4E6',
     detailColor: '#3A2A2E',
@@ -22,6 +26,8 @@ export const VOXEL_ANIMALS: readonly VoxelAnimal[] = [
     index: 1,
     id: 'penguin',
     name: 'Penguin',
+    tagline: 'Chill Sprinter',
+    defaultExpr: 'surprised',
     primaryColor: '#1F2F6B',
     secondaryColor: '#F5F7FF',
     detailColor: '#FF9F1C',
@@ -31,6 +37,8 @@ export const VOXEL_ANIMALS: readonly VoxelAnimal[] = [
     index: 2,
     id: 'duck',
     name: 'Duck',
+    tagline: 'Sunny Dasher',
+    defaultExpr: 'wink',
     primaryColor: '#FFD23F',
     secondaryColor: '#F2B705',
     detailColor: '#FF7A1A',
@@ -40,6 +48,8 @@ export const VOXEL_ANIMALS: readonly VoxelAnimal[] = [
     index: 3,
     id: 'elephant',
     name: 'Elephant',
+    tagline: 'Big & Mighty',
+    defaultExpr: 'neutral',
     primaryColor: '#8C7CF0',
     secondaryColor: '#FF8FC7',
     detailColor: '#6E5FD6',
@@ -49,6 +59,8 @@ export const VOXEL_ANIMALS: readonly VoxelAnimal[] = [
     index: 4,
     id: 'frog',
     name: 'Frog',
+    tagline: 'Springy Hopper',
+    defaultExpr: 'happy',
     primaryColor: '#4CC94C',
     secondaryColor: '#C8F27A',
     detailColor: '#1E6B2E',
@@ -58,6 +70,8 @@ export const VOXEL_ANIMALS: readonly VoxelAnimal[] = [
     index: 5,
     id: 'pig',
     name: 'Pig',
+    tagline: 'Cozy Powerhouse',
+    defaultExpr: 'sleepy',
     primaryColor: '#FF8DB4',
     secondaryColor: '#E5578A',
     detailColor: '#8E3B5A',
@@ -67,6 +81,8 @@ export const VOXEL_ANIMALS: readonly VoxelAnimal[] = [
     index: 6,
     id: 'turtle',
     name: 'Turtle',
+    tagline: 'Armored Cool',
+    defaultExpr: 'cool',
     primaryColor: '#A3D94A',
     secondaryColor: '#14B8A6',
     detailColor: '#0B7A70',
@@ -76,6 +92,8 @@ export const VOXEL_ANIMALS: readonly VoxelAnimal[] = [
     index: 7,
     id: 'lion',
     name: 'Lion',
+    tagline: 'Fierce Captain',
+    defaultExpr: 'angry',
     primaryColor: '#F2A93B',
     secondaryColor: '#C2410C',
     detailColor: '#FFE7B8',
@@ -85,6 +103,8 @@ export const VOXEL_ANIMALS: readonly VoxelAnimal[] = [
     index: 8,
     id: 'rabbit',
     name: 'Rabbit',
+    tagline: 'Turbo Jumper',
+    defaultExpr: 'surprised',
     primaryColor: '#F6E1EE',
     secondaryColor: '#FF8FB8',
     detailColor: '#D9BFD0',
@@ -94,6 +114,8 @@ export const VOXEL_ANIMALS: readonly VoxelAnimal[] = [
     index: 9,
     id: 'bear',
     name: 'Bear',
+    tagline: 'Steady Bruiser',
+    defaultExpr: 'happy',
     primaryColor: '#7A4A2E',
     secondaryColor: '#D9A066',
     detailColor: '#22191F',
@@ -184,3 +206,18 @@ export function saveCharacterSelection(selection: CharacterSelection): void {
     // Ignore storage quota / private mode errors
   }
 }
+
+export function pickRandomAvailableAnimal(
+  takenIndex: number,
+  currentIndex: number
+): number {
+  const candidates = VOXEL_ANIMALS.filter(
+    (a) => a.index !== takenIndex && a.index !== currentIndex
+  );
+  if (candidates.length === 0) {
+    const fallback = VOXEL_ANIMALS.find((a) => a.index !== takenIndex);
+    return fallback ? fallback.index : currentIndex;
+  }
+  return candidates[Math.floor(Math.random() * candidates.length)].index;
+}
+

@@ -97,6 +97,13 @@ export default function App() {
     loadCharacterSelection()
   );
   const [showCharacterModal, setShowCharacterModal] = useState(false);
+  const [characterModalPlayer, setCharacterModalPlayer] = useState<1 | 2>(1);
+
+  const openCharacterStudio = useCallback((player: 1 | 2 = 1) => {
+    soundEngine.playPop(1.1);
+    setCharacterModalPlayer(player);
+    setShowCharacterModal(true);
+  }, []);
 
   const [quickGame, setQuickGame] = useState<PartyGame>(
     () => PARTY_GAMES[isCrazyGamesBuild ? pickRandomGameIndex() : 0]
@@ -322,32 +329,35 @@ export default function App() {
           onQuickGame={isCrazyGamesBuild ? handleInstantQuickGame : handleOpenQuickSetup}
           onChooseGame={isCrazyGamesBuild ? handleOpenQuickSetup : undefined}
           onTournament={handleOpenTournamentSetup}
-          onOpenCharacters={() => {
-            soundEngine.playPop(1.1);
-            setShowCharacterModal(true);
-          }}
+          onOpenCharacters={() => openCharacterStudio(1)}
         />
       </div>
 
-      {showCharacterModal && screen === 'title' && (
-        <CharacterPickerModal
-          layoutTier={viewport.layoutTier}
-          selection={characterSelection}
-          onSelect={handleSelectCharacter}
-          onSwap={handleSwapCharacters}
-          onClose={() => setShowCharacterModal(false)}
-        />
-      )}
+      {showCharacterModal &&
+        (screen === 'title' ||
+          screen === 'quick-setup' ||
+          screen === 'tournament-setup') && (
+          <CharacterPickerModal
+            layoutTier={viewport.layoutTier}
+            selection={characterSelection}
+            initialPlayer={characterModalPlayer}
+            onSelect={handleSelectCharacter}
+            onSwap={handleSwapCharacters}
+            onClose={() => setShowCharacterModal(false)}
+          />
+        )}
 
       {screen === 'quick-setup' && (
         <QuickGameSetupView
           layoutTier={viewport.layoutTier}
+          characterSelection={characterSelection}
           isMuted={isMuted}
           muteLocked={muteLocked}
           fullscreenSupported={fullscreenSupported}
           isFullscreen={isFullscreen}
           onToggleMute={handleToggleMute}
           onToggleFullscreen={handleToggleFullscreen}
+          onOpenCharacters={openCharacterStudio}
           onBack={() => {
             soundEngine.playPop(0.85);
             setScreen('title');
@@ -384,12 +394,14 @@ export default function App() {
       {screen === 'tournament-setup' && (
         <TournamentSetupView
           layoutTier={viewport.layoutTier}
+          characterSelection={characterSelection}
           isMuted={isMuted}
           muteLocked={muteLocked}
           fullscreenSupported={fullscreenSupported}
           isFullscreen={isFullscreen}
           onToggleMute={handleToggleMute}
           onToggleFullscreen={handleToggleFullscreen}
+          onOpenCharacters={openCharacterStudio}
           onBackToTitle={() => setScreen('title')}
           onStartTournament={handleStartTournament}
         />
