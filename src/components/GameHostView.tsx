@@ -92,6 +92,7 @@ export function GameHostView({
   const [podiumDone, setPodiumDone] = useState(false);
   const [adLock, setAdLock] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [controlsHintState, setControlsHintState] = useState<'hidden' | 'visible' | 'fading'>('hidden');
 
   const isMutedRef = useRef(isMuted);
   isMutedRef.current = isMuted;
@@ -213,6 +214,7 @@ export function GameHostView({
     setPodiumSettled(false);
     setPodiumDone(false);
     setIsPaused(false);
+    setControlsHintState('hidden');
     setSimulationPaused(false);
     matchStartedRef.current = false;
     podiumInitSentRef.current = false;
@@ -220,6 +222,20 @@ export function GameHostView({
       quickCastRef.current = buildTournamentCast(playerCountRef.current, charSelRef.current);
     }
   }, [game.id, runId]);
+
+  useEffect(() => {
+    if (!isLoaded || game.id === 'sky-stack') {
+      setControlsHintState('hidden');
+      return;
+    }
+    setControlsHintState('visible');
+    const fadeTimer = window.setTimeout(() => setControlsHintState('fading'), 5400);
+    const hideTimer = window.setTimeout(() => setControlsHintState('hidden'), 6000);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [isLoaded, game.id, runId]);
 
   useEffect(() => {
     if (!isLoaded || !tournamentSeries) return;
@@ -680,6 +696,29 @@ export function GameHostView({
           </ChunkyButton>
         </div>
       </div>
+
+      {/* Auto-fading start-of-match controls reminder */}
+      {controlsHintState !== 'hidden' &&
+        isLoaded &&
+        !matchOutcome &&
+        !isPaused &&
+        !humansOut &&
+        !adLock && (
+          <div
+            aria-live="polite"
+            className={[
+              'pointer-events-none fixed inset-x-0 bottom-3 z-20 flex justify-center px-4 transition-opacity duration-500',
+              controlsHintState === 'fading' ? 'opacity-0' : 'opacity-100',
+            ].join(' ')}
+          >
+            <div className="flex max-w-full items-center gap-2 rounded-xl border-[2.5px] border-[#07193D] bg-[#0B2D82]/90 px-3.5 py-1.5 text-xs sm:text-sm font-bold text-white shadow-[0_4px_0_#07193D]">
+              <span className="font-extrabold uppercase tracking-wide text-[#FFD426]">
+                Controls
+              </span>
+              <span className="truncate">{matchControls(game, playerCount, isTouch)}</span>
+            </div>
+          </div>
+        )}
 
       {/* Skip / Finish Round button when all humans are eliminated while bots remain */}
       {humansOut && !matchOutcome && !isPaused && (

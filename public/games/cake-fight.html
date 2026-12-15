@@ -440,14 +440,28 @@ function mk(ai,k){
   const ph=R()*6;
   return {k,hubId,humanIdx:isHuman?k:-1,zz,st:0,name:a.name,idle:a.expr||'neutral',col,hex:'#'+col.toString(16).padStart(6,'0'),root,g,faces,geos,cr,tag,
     expr:null,faceKey:null,blinkIn:2,bl:0,score:0,ai:!isHuman,sp:21,ph,x:0,z:0,vx:0,vz:0,h:Math.PI/2,alive:true,win:false,respawnT:0,
-    q:0,qv:0,pickT:0,smugT:0,recoilT:0,koSpinZ:0,
+    q:0,qv:0,pickT:0,smugT:0,recoilT:0,koSpinZ:0,threwOnce:false,holdHintT:0,hintShown:false,
     anim:createRigAnim(ph),tgt:defaultPoseTarget()};
+}
+
+function baseTagLabel(f){return humanCount===2?(f.k===0?'P1':'P2'):'YOU';}
+function syncTagHint(f,show){
+  if(f.ai)return;
+  const base=baseTagLabel(f);
+  if(show){
+    const touchCoarse=window.matchMedia('(pointer: coarse)').matches;
+    const keyTxt=touchCoarse?'RELEASE!':(humanCount===2?(f.k===0?'SPACE!':'ENTER!'):'SPACE!');
+    if(!f.hintShown){f.hintShown=true;f.tag.textContent=base+' \u00B7 '+keyTxt;}
+  }else if(f.hintShown){
+    f.hintShown=false;f.tag.textContent=base;
+  }
 }
 
 function reset(f,x,z){
   Object.assign(f,{x,z,y:0,vx:0,vz:0,kx:0,kz:0,rx:0,h:Math.atan2(-x,-z),alive:true,win:false,got:0,crT:0,cake:-1,stun:0,stunMax:STUN,inv:0,still:0,thr:0,cd:.3,
-    q:0,qv:0,pickT:0,smugT:0,recoilT:0,
+    q:0,qv:0,pickT:0,smugT:0,recoilT:0,holdHintT:0,
     aiT:R()*.32,hold:false,gx:x,gz:z,rt:.28,ah:Math.atan2(-x,-z),rng:14+R()*12,dg:.10+R()*.12,sp:18.5+R()*2.5,roamT:0});
+  syncTagHint(f,false);
   f.anim.walkPhase=0;
   f.root.visible=true;f.root.rotation.set(0,0,0);f.cr.forEach(m=>m.visible=false);setExpr(f,f.idle,false);
 }
@@ -562,10 +576,10 @@ function throwCake(f){
   if(f.ai)ang+=(R()-.5)*.26;
   f.h=ang;const ux=Math.sin(ang),uz=Math.cos(ang),col=f.cake;
   shots.push({x:f.x+ux*3,z:f.z+uz*3,ux,uz,from:f,age:0,col});
-  f.cake=-1;f.hold=false;f.thr=.34;f.cd=.35;f.still=0;f.q=.36;f.qv=0;SFX.throw();
+  f.cake=-1;f.hold=false;f.thr=.34;f.cd=.35;f.still=0;f.q=.36;f.qv=0;f.threwOnce=true;f.holdHintT=0;syncTagHint(f,false);SFX.throw();
 }
 function pickup(f,c,i){
-  f.cake=c.col;cakes.splice(i,1);f.cd=.22;f.still=0;f.hold=false;f.pickT=.22;f.q=-.3;f.qv=0;
+  f.cake=c.col;cakes.splice(i,1);f.cd=.22;f.still=0;f.hold=false;f.pickT=.22;f.q=-.3;f.qv=0;f.holdHintT=0;syncTagHint(f,false);
   burst(c.x,2,c.z,5,[0xFFFFFF,CK[c.col]],12);SFX.pick();
 }
 function tryHumanThrow(idx){
@@ -639,6 +653,10 @@ function step(f,dt){
   if(sp>1.5){f.h+=wr(Math.atan2(f.vx,f.vz)-f.h)*(1-Math.exp(-18*dt));f.still=0;}
   else{f.still+=dt;if(f.ai)f.h+=wr(f.ah-f.h)*(1-Math.exp(-18*dt));}
   if(f.ai&&f.cake>=0&&f.still>f.rt&&f.cd<=0&&f.thr<=0)throwCake(f);
+  if(!f.ai){
+    if(f.cake>=0&&!f.threwOnce){f.holdHintT+=dt;if(f.holdHintT>1.1)syncTagHint(f,true);}
+    else{f.holdHintT=0;syncTagHint(f,false);}
+  }
   if(f.cake<0&&f.cd<=0){
     for(let i=0;i<cakes.length;i++){
       const c=cakes[i];
