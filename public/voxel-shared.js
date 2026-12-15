@@ -399,11 +399,40 @@
         68, null, 71, null, 76, null, 71, null,
       ],
     },
+    podium: {
+      bpm: 120,
+      leadType: 'triangle',
+      leadVol: 0.125,
+      bassVol: 0.145,
+      arpVol: 0.042,
+      cutoff: 3200,
+      bars: [
+        { bass: [48, 55, 60, 55], arp: [64, 67, 72, 67] },
+        { bass: [43, 50, 55, 50], arp: [62, 67, 71, 67] },
+        { bass: [45, 52, 57, 52], arp: [64, 69, 72, 69] },
+        { bass: [41, 48, 53, 48], arp: [65, 69, 72, 69] },
+        { bass: [48, 55, 60, 55], arp: [64, 67, 72, 67] },
+        { bass: [41, 48, 53, 48], arp: [65, 69, 72, 69] },
+        { bass: [50, 57, 62, 57], arp: [65, 69, 74, 69] },
+        { bass: [43, 50, 55, 50], arp: [65, 67, 71, 67] },
+      ],
+      melody: [
+        72, null, 76, null, 79, null, 76, 79,
+        74, null, 71, 74, 79, null, null, null,
+        76, null, 72, null, 69, null, 72, 76,
+        74, null, 72, 69, 65, null, null, null,
+        72, null, 76, null, 79, null, 84, null,
+        81, null, 79, 77, 76, null, 72, null,
+        74, null, 77, null, 81, null, 77, 74,
+        79, null, 76, 74, 71, null, 74, null,
+      ],
+    },
   };
 
   function resolveMusicTheme(explicitTheme) {
     if (explicitTheme && MUSIC_THEMES[explicitTheme]) return MUSIC_THEMES[explicitTheme];
     const path = (global.location && global.location.pathname) || '';
+    if (/podium/.test(path)) return MUSIC_THEMES.podium;
     if (/night-museum-heist|phantom-manor/.test(path)) return MUSIC_THEMES.heist;
     if (/cake-fight|goal-rush|ice-sumo|sky-stack/.test(path)) return MUSIC_THEMES.party;
     return MUSIC_THEMES.action;

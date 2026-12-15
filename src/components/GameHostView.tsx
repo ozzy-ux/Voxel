@@ -223,7 +223,7 @@ export function GameHostView({
 
   // Keep embedded game or podium mute state synced live
   useEffect(() => {
-    const muted = isMuted || isPaused;
+    const muted = isMuted || isPaused || adLock;
     const gameWin = iframeRef.current?.contentWindow;
     if (gameWin) {
       gameWin.postMessage({ source: 'voxel-party-hub', type: 'party:mute', muted }, '*');
@@ -232,7 +232,7 @@ export function GameHostView({
     if (podiumWin) {
       podiumWin.postMessage({ source: 'voxel-party-hub', type: 'party:mute', muted }, '*');
     }
-  }, [isMuted, isPaused]);
+  }, [isMuted, isPaused, adLock, podiumReady]);
 
   // Handle PartyBridge messages from embedded HTML game or podium scene
   useEffect(() => {
