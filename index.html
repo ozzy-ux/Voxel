@@ -10,10 +10,12 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="./fonts/fonts.css" />
+    <!-- CRAZYGAMES_SDK -->
     <script>
-      // External CrazyGames SDK disabled so slow/blocked third-party requests never stall startup.
+      // External CrazyGames SDK disabled outside portal builds so slow/blocked third-party requests never stall local dev.
       window.voxelPartyCrazyGames = Promise.resolve({ available: false });
     </script>
+    <!-- /CRAZYGAMES_SDK -->
   </head>
   <body>
     <div id="root"></div>

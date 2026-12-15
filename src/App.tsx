@@ -86,7 +86,7 @@ export default function App() {
   const [adMuted, setAdMuted] = useState(false);
   const [pageHidden, setPageHidden] = useState(false);
   const [viewport, setViewport] = useState(readViewportState);
-  const [fullscreenSupported] = useState(() => isFullscreenSupported());
+  const [fullscreenSupported] = useState(() => !isCrazyGamesBuild && isFullscreenSupported());
   const [isFullscreen, setIsFullscreen] = useState(() => isDocumentFullscreen());
   const userOptedOutFullscreenRef = useRef(false);
   const prevFullscreenRef = useRef(isFullscreen);

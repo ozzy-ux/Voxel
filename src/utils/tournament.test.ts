@@ -9,14 +9,21 @@ import {
   resolveMatchOutcome,
 } from './tournament';
 
-test('resolveMatchOutcome maps 1P placements and labels bots properly', () => {
-  const outcome = resolveMatchOutcome(1, ['bot1', 'p1', 'p2', 'bot2']);
+test('resolveMatchOutcome maps 1P placements and labels characters with role tags properly', () => {
+  const cast = { p1: 0, p2: 4, bot1: 2, bot2: 7 };
+  const outcome = resolveMatchOutcome(1, ['bot1', 'p1', 'p2', 'bot2'], cast);
   assert.equal(outcome.p1Rank, 2);
   assert.equal(outcome.p2Rank, null);
   assert.equal(outcome.p1Points, 2);
-  assert.equal(outcome.winnerLabel, 'Bot 2');
-  assert.equal(outcome.standings[1].label, 'You (P1)');
+  assert.equal(outcome.winnerLabel, 'Duck');
+  assert.equal(outcome.standings[0].roleTag, 'BOT');
+  assert.equal(outcome.standings[0].animalIndex, 2);
+  assert.equal(outcome.standings[1].label, 'Fox');
+  assert.equal(outcome.standings[1].roleTag, 'YOU');
+  assert.equal(outcome.standings[1].animalIndex, 0);
   assert.equal(outcome.standings[1].isHuman, true);
+  assert.equal(outcome.standings[2].label, 'Frog');
+  assert.equal(outcome.standings[2].roleTag, 'BOT');
   assert.equal(outcome.standings[2].isHuman, false);
 });
 
@@ -85,4 +92,21 @@ test('computeTournamentStandings tracks prevPoints, roundPoints, and rank climbs
   assert.equal(standings[0].prevTotalRank, 2);
   assert.equal(standings[0].totalRank, 1);
   assert.equal(standings[0].animalIndex, 2);
+  assert.equal(standings[0].label, 'Duck');
+  assert.equal(standings[0].roleTag, 'YOU');
+});
+
+test('resolveMatchOutcome uses P1 and P2 role tags alongside character names in 2P mode', () => {
+  const outcome = resolveMatchOutcome(2, ['p2', 'bot1', 'p1', 'bot2'], {
+    p1: 0,
+    p2: 1,
+    bot1: 6,
+    bot2: 9,
+  });
+  assert.equal(outcome.standings[0].label, 'Penguin');
+  assert.equal(outcome.standings[0].roleTag, 'P2');
+  assert.equal(outcome.standings[1].label, 'Turtle');
+  assert.equal(outcome.standings[1].roleTag, 'BOT');
+  assert.equal(outcome.standings[2].label, 'Fox');
+  assert.equal(outcome.standings[2].roleTag, 'P1');
 });

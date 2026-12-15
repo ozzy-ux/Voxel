@@ -314,128 +314,529 @@
     return isSw;
   }
 
+  // Compact helpers for 16-step bar definitions
+  const _n = null;
+  function makeBar(drums, bass, chords, melody) {
+    return { drums, bass, chords, melody };
+  }
+
   const MUSIC_THEMES = {
-    action: {
-      bpm: 134,
-      leadType: 'triangle',
+    // 1. Tank Battle — Heavy Tactical Synth-Rock / Brass March (D minor, 132 BPM)
+    'tank-battle': {
+      bpm: 132,
+      swing: 0,
+      cutoff: 3200,
+      delayMix: 0.16,
+      drumVol: 0.95,
+      leadPatch: 'brass',
       leadVol: 0.115,
-      bassVol: 0.145,
-      arpVol: 0.04,
-      cutoff: 3200,
+      bassPatch: 'bassSaw',
+      bassVol: 0.15,
+      chordPatch: 'organ',
+      chordVol: 0.055,
       bars: [
-        { bass: [38, 50, 45, 50], arp: [62, 65, 69, 65] },
-        { bass: [46, 58, 53, 46], arp: [62, 65, 70, 65] },
-        { bass: [48, 60, 55, 48], arp: [64, 67, 72, 67] },
-        { bass: [45, 57, 52, 45], arp: [64, 67, 72, 67] },
-        { bass: [38, 50, 45, 50], arp: [62, 65, 69, 65] },
-        { bass: [43, 55, 50, 43], arp: [62, 67, 70, 67] },
-        { bass: [46, 58, 53, 46], arp: [62, 65, 70, 65] },
-        { bass: [45, 57, 52, 45], arp: [61, 64, 69, 64] },
-      ],
-      melody: [
-        62, null, 65, null, 69, 65, 62, null,
-        70, null, 69, null, 65, null, 62, 65,
-        67, null, 72, null, 76, 72, 67, null,
-        69, null, 67, 64, null, 60, 64, null,
-        62, null, 69, null, 74, null, 72, 69,
-        70, null, 74, null, 70, null, 67, null,
-        65, null, 69, null, 70, null, 74, 72,
-        73, null, 69, null, 64, null, 69, null,
+        makeBar(
+          'B.h.S.h.B.B.S.ho',
+          [38, _n, 38, _n, 50, _n, 38, _n, 38, _n, 38, _n, 45, _n, 50, _n],
+          [[57, 62, 65], _n, _n, _n, _n, _n, [57, 62, 65], _n, _n, _n, _n, _n, [57, 62, 65], _n, _n, _n],
+          [[62, 3], _n, _n, 65, [69, 3], _n, _n, 65, [62, 3], _n, _n, 65, [64, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'B.h.S.h.B.B.S.h.',
+          [34, _n, 34, _n, 46, _n, 34, _n, 34, _n, 34, _n, 41, _n, 46, _n],
+          [[58, 62, 65], _n, _n, _n, _n, _n, [58, 62, 65], _n, _n, _n, _n, _n, [58, 62, 65], _n, _n, _n],
+          [[70, 3], _n, _n, 69, [65, 3], _n, _n, 62, [65, 3], _n, _n, 69, [67, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'B.h.S.h.B.B.S.ho',
+          [36, _n, 36, _n, 48, _n, 36, _n, 36, _n, 36, _n, 43, _n, 48, _n],
+          [[60, 64, 67], _n, _n, _n, _n, _n, [60, 64, 67], _n, _n, _n, _n, _n, [60, 64, 67], _n, _n, _n],
+          [[67, 3], _n, _n, 72, [76, 3], _n, _n, 72, [69, 3], _n, _n, 67, [64, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'B.h.S.h.B.T.S.tS',
+          [33, _n, 33, _n, 45, _n, 33, _n, 33, _n, 45, _n, 43, _n, 40, _n],
+          [[57, 61, 64], _n, _n, _n, _n, _n, [57, 61, 64], _n, [55, 61, 64], _n, _n, _n, _n, _n, _n, _n],
+          [[69, 4], _n, _n, _n, [67, 2], _n, 64, _n, [61, 4], _n, _n, _n, [64, 2], _n, 67, _n]
+        ),
+        makeBar(
+          'B.h.S.h.B.B.S.ho',
+          [38, _n, 38, _n, 50, _n, 38, _n, 38, _n, 38, _n, 45, _n, 50, _n],
+          [[57, 62, 65], _n, _n, _n, _n, _n, [57, 62, 65], _n, _n, _n, _n, _n, [57, 62, 65], _n, _n, _n],
+          [[74, 3], _n, _n, 72, [69, 3], _n, _n, 65, [69, 3], _n, _n, 72, [74, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'B.h.S.h.B.B.S.h.',
+          [43, _n, 43, _n, 55, _n, 43, _n, 43, _n, 43, _n, 50, _n, 55, _n],
+          [[58, 62, 67], _n, _n, _n, _n, _n, [58, 62, 67], _n, _n, _n, _n, _n, [58, 62, 67], _n, _n, _n],
+          [[70, 3], _n, _n, 74, [70, 3], _n, _n, 67, [65, 2], _n, 67, _n, [70, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'B.h.S.h.B.B.S.ho',
+          [34, _n, 34, _n, 46, _n, 34, _n, 36, _n, 36, _n, 48, _n, 36, _n],
+          [[58, 62, 65], _n, _n, _n, _n, _n, _n, _n, [60, 64, 67], _n, _n, _n, _n, _n, _n, _n],
+          [[69, 3], _n, _n, 65, [70, 3], _n, _n, 69, [72, 3], _n, _n, 74, [76, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'B.h.S.h.B.T.S.tS',
+          [33, _n, 45, _n, 33, _n, 45, _n, 33, _n, 40, _n, 45, _n, 33, _n],
+          [[57, 61, 64], _n, _n, _n, _n, _n, _n, _n, [57, 61, 64], _n, _n, _n, _n, _n, _n, _n],
+          [[73, 4], _n, _n, _n, [69, 2], _n, 64, _n, [69, 4], _n, _n, _n, 64, _n, 69, _n]
+        ),
       ],
     },
-    party: {
-      bpm: 126,
-      leadType: 'triangle',
+
+    // 2. Road Rush — Outrun Neon Synthwave / Driving Octave Bass (E minor, 142 BPM)
+    'road-rush': {
+      bpm: 142,
+      swing: 0,
+      cutoff: 3800,
+      delayMix: 0.24,
+      drumVol: 0.9,
+      leadPatch: 'sawLead',
+      leadVol: 0.105,
+      bassPatch: 'bassSaw',
+      bassVol: 0.145,
+      arpPatch: 'chipSquare',
+      arpVol: 0.032,
+      bars: [
+        makeBar(
+          'B.h.C.h.B.h.C.ho',
+          [40, 40, 52, 40, 40, 40, 52, 40, 40, 40, 52, 40, 40, 40, 52, 40],
+          [_n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n],
+          [[76, 4], _n, _n, _n, [71, 2], _n, [74, 2], _n, [76, 2], _n, 74, _n, [71, 4], _n, _n, _n],
+          [64, 67, 71, 76, 64, 67, 71, 76, 64, 67, 71, 76, 64, 67, 71, 76]
+        ),
+        makeBar(
+          'B.h.C.h.B.h.C.ho',
+          [36, 36, 48, 36, 36, 36, 48, 36, 36, 36, 48, 36, 36, 36, 48, 36],
+          [_n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n],
+          [[72, 4], _n, _n, _n, [71, 2], _n, [67, 2], _n, [69, 4], _n, _n, _n, [67, 4], _n, _n, _n],
+          [60, 64, 67, 72, 60, 64, 67, 72, 60, 64, 67, 72, 60, 64, 67, 72]
+        ),
+        makeBar(
+          'B.h.C.h.B.h.C.ho',
+          [38, 38, 50, 38, 38, 38, 50, 38, 38, 38, 50, 38, 38, 38, 50, 38],
+          [_n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n],
+          [[74, 4], _n, _n, _n, [72, 2], _n, [71, 2], _n, [69, 3], _n, _n, 71, [74, 4], _n, _n, _n],
+          [62, 66, 69, 74, 62, 66, 69, 74, 62, 66, 69, 74, 62, 66, 69, 74]
+        ),
+        makeBar(
+          'B.h.C.h.B.h.C.CC',
+          [35, 35, 47, 35, 35, 35, 47, 35, 38, 38, 50, 38, 40, _n, 47, _n],
+          [_n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n],
+          [[71, 3], _n, _n, 74, [76, 3], _n, _n, 78, [79, 4], _n, _n, _n, [78, 4], _n, _n, _n],
+          [59, 62, 66, 71, 59, 62, 66, 71, 62, 66, 69, 74, 62, 66, 69, 74]
+        ),
+      ],
+    },
+
+    // 3. Bull Rush — Spanish Paso Doble / Matador Brass (E Phrygian Dominant, 138 BPM)
+    'bull-rush': {
+      bpm: 138,
+      swing: 0,
+      cutoff: 3300,
+      delayMix: 0.14,
+      drumVol: 0.95,
+      leadPatch: 'brass',
       leadVol: 0.12,
-      bassVol: 0.14,
-      arpVol: 0.042,
-      cutoff: 3400,
+      bassPatch: 'bassFm',
+      bassVol: 0.15,
+      chordPatch: 'pizz',
+      chordVol: 0.065,
       bars: [
-        { bass: [43, 55, 50, 43], arp: [67, 71, 74, 71] },
-        { bass: [42, 54, 50, 42], arp: [66, 69, 74, 69] },
-        { bass: [40, 52, 47, 40], arp: [64, 67, 71, 67] },
-        { bass: [48, 60, 55, 48], arp: [64, 67, 72, 67] },
-        { bass: [43, 55, 50, 43], arp: [67, 71, 74, 71] },
-        { bass: [40, 52, 47, 40], arp: [64, 67, 71, 67] },
-        { bass: [45, 57, 52, 45], arp: [64, 69, 72, 69] },
-        { bass: [50, 62, 57, 50], arp: [66, 69, 72, 69] },
-      ],
-      melody: [
-        67, null, 71, null, 74, null, 71, 74,
-        78, null, 74, null, 69, null, 74, null,
-        76, null, 74, 71, null, 67, 71, null,
-        72, null, 67, null, 64, null, 67, 69,
-        71, null, 74, null, 79, null, 76, 74,
-        76, null, 71, null, 67, null, 64, 67,
-        69, null, 72, null, 76, null, 72, 69,
-        74, null, 72, null, 69, null, 66, null,
+        makeBar(
+          'K.r.S.r.K.r.Srr.',
+          [40, _n, _n, _n, 47, _n, _n, _n, 40, _n, _n, _n, 47, _n, 44, _n],
+          [_n, _n, [64, 68, 71], _n, _n, _n, [64, 68, 71], _n, _n, _n, [64, 68, 71], _n, _n, _n, [64, 68, 71], _n],
+          [[76, 4], _n, _n, _n, [77, 2], _n, [76, 2], _n, [74, 2], _n, [72, 2], _n, [71, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'K.r.Srr.K.K.S.r.',
+          [41, _n, _n, _n, 48, _n, _n, _n, 41, _n, _n, _n, 48, _n, 45, _n],
+          [_n, _n, [65, 69, 72], _n, _n, _n, [65, 69, 72], _n, _n, _n, [65, 69, 72], _n, _n, _n, [65, 69, 72], _n],
+          [[69, 2], _n, [72, 2], _n, [77, 4], _n, _n, _n, [76, 2], _n, [74, 2], _n, [72, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'K.r.S.r.K.r.Srr.',
+          [38, _n, _n, _n, 45, _n, _n, _n, 43, _n, _n, _n, 50, _n, _n, _n],
+          [_n, _n, [62, 65, 69], _n, _n, _n, [62, 65, 69], _n, _n, _n, [62, 67, 71], _n, _n, _n, [62, 67, 71], _n],
+          [[74, 3], _n, _n, 72, [71, 2], _n, [69, 2], _n, [67, 2], _n, [69, 2], _n, [71, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'K.r.S.rrK.K.S.S.',
+          [41, _n, _n, _n, 40, _n, _n, _n, 40, _n, 44, _n, 47, _n, 52, _n],
+          [_n, _n, [65, 69, 72], _n, [64, 68, 71], _n, _n, _n, _n, _n, [64, 68, 71], _n, [64, 68, 71], _n, _n, _n],
+          [[65, 2], _n, [69, 2], _n, [68, 4], _n, _n, _n, 64, _n, 68, _n, 71, _n, 76, _n]
+        ),
       ],
     },
-    heist: {
-      bpm: 122,
-      leadType: 'sine',
-      leadVol: 0.125,
-      bassVol: 0.145,
-      arpVol: 0.038,
-      cutoff: 3000,
+
+    // 4. Hot Potato — Tick-Tock Ska Panic (C minor, 152 BPM)
+    'hot-potato': {
+      bpm: 152,
+      swing: 0,
+      cutoff: 3600,
+      delayMix: 0.08,
+      drumVol: 0.9,
+      leadPatch: 'chipSquare',
+      leadVol: 0.095,
+      bassPatch: 'bassFm',
+      bassVol: 0.15,
+      chordPatch: 'clav',
+      chordVol: 0.08,
       bars: [
-        { bass: [45, 52, 57, 52], arp: [60, 64, 69, 64] },
-        { bass: [41, 48, 53, 48], arp: [60, 65, 69, 65] },
-        { bass: [50, 57, 62, 57], arp: [62, 65, 69, 65] },
-        { bass: [40, 47, 52, 47], arp: [59, 64, 68, 64] },
-        { bass: [45, 52, 57, 52], arp: [60, 64, 69, 64] },
-        { bass: [43, 50, 55, 50], arp: [62, 67, 71, 67] },
-        { bass: [41, 48, 53, 48], arp: [60, 65, 69, 65] },
-        { bass: [40, 47, 52, 47], arp: [59, 64, 68, 64] },
-      ],
-      melody: [
-        69, null, 72, 71, 69, null, 64, null,
-        65, null, 69, 67, 65, null, 60, null,
-        62, null, 65, null, 69, null, 74, null,
-        76, null, 74, 72, 71, null, 68, null,
-        69, null, 76, null, 72, null, 69, null,
-        71, null, 74, null, 79, null, 74, null,
-        72, null, 76, 74, 72, null, 69, null,
-        68, null, 71, null, 76, null, 71, null,
+        makeBar(
+          'KhrhShrhKhrhShrS',
+          [36, _n, _n, _n, 43, _n, _n, _n, 36, _n, _n, _n, 43, _n, 46, _n],
+          [_n, _n, [60, 63, 67], _n, _n, _n, [60, 63, 67], _n, _n, _n, [60, 63, 67], _n, _n, _n, [60, 63, 67], _n],
+          [72, _n, 75, _n, 79, _n, 75, _n, 72, _n, 70, _n, 67, _n, 70, _n]
+        ),
+        makeBar(
+          'KhrhShrhKhrhShrh',
+          [44, _n, _n, _n, 51, _n, _n, _n, 44, _n, _n, _n, 51, _n, 48, _n],
+          [_n, _n, [60, 63, 68], _n, _n, _n, [60, 63, 68], _n, _n, _n, [60, 63, 68], _n, _n, _n, [60, 63, 68], _n],
+          [75, _n, 72, _n, 68, _n, 72, _n, 75, _n, 79, _n, 75, _n, 72, _n]
+        ),
+        makeBar(
+          'KhrhShrhKhrhShrS',
+          [41, _n, _n, _n, 48, _n, _n, _n, 41, _n, _n, _n, 48, _n, 44, _n],
+          [_n, _n, [60, 65, 68], _n, _n, _n, [60, 65, 68], _n, _n, _n, [60, 65, 68], _n, _n, _n, [60, 65, 68], _n],
+          [77, _n, 75, _n, 72, _n, 68, _n, 65, _n, 68, _n, 72, _n, 75, _n]
+        ),
+        makeBar(
+          'KhrhShrhKhShShSS',
+          [43, _n, _n, _n, 50, _n, _n, _n, 43, _n, 47, _n, 50, _n, 43, _n],
+          [_n, _n, [59, 62, 67], _n, _n, _n, [59, 62, 67], _n, _n, _n, [59, 65, 67], _n, _n, _n, [59, 65, 67], _n],
+          [74, _n, 71, _n, 67, _n, 71, _n, 74, _n, 77, _n, 79, _n, 74, _n]
+        ),
       ],
     },
-    podium: {
+
+    // 5. Night Museum Heist — Cool Spy Jazz / Chromatic Stealth (A minor, 112 BPM, swing)
+    'night-museum-heist': {
+      bpm: 112,
+      swing: 0.26,
+      cutoff: 2900,
+      delayMix: 0.22,
+      drumVol: 0.78,
+      leadPatch: 'bell',
+      leadVol: 0.11,
+      bassPatch: 'bassPluck',
+      bassVol: 0.17,
+      chordPatch: 'pizz',
+      chordVol: 0.065,
+      bars: [
+        makeBar(
+          'K..h.r.hK.h..r.o',
+          [45, _n, _n, _n, 47, _n, _n, _n, 48, _n, _n, _n, 49, _n, _n, _n],
+          [_n, _n, _n, [64, 69, 72], _n, _n, _n, _n, _n, _n, [64, 69, 72], _n, _n, _n, _n, _n],
+          [69, _n, _n, _n, _n, _n, 72, _n, 76, _n, _n, _n, 75, _n, 76, _n]
+        ),
+        makeBar(
+          'K..h.r.hK..h.r.h',
+          [50, _n, _n, _n, 49, _n, _n, _n, 48, _n, _n, _n, 47, _n, _n, _n],
+          [_n, _n, _n, [65, 69, 72], _n, _n, _n, _n, _n, _n, [64, 69, 72], _n, _n, _n, _n, _n],
+          [74, _n, _n, _n, 72, _n, _n, _n, 69, _n, _n, _n, _n, _n, _n, _n]
+        ),
+        makeBar(
+          'K..h.r.hK.h..r.o',
+          [41, _n, _n, _n, 45, _n, _n, _n, 50, _n, _n, _n, 48, _n, _n, _n],
+          [_n, _n, _n, [63, 69, 72], _n, _n, _n, _n, _n, _n, [65, 69, 72], _n, _n, _n, _n, _n],
+          [65, _n, 69, _n, 72, _n, _n, _n, 74, _n, 72, _n, 69, _n, _n, _n]
+        ),
+        makeBar(
+          'K..h.r.hK.h.r.h.',
+          [40, _n, _n, _n, 44, _n, _n, _n, 47, _n, _n, _n, 40, _n, _n, _n],
+          [_n, _n, _n, [62, 68, 71], _n, _n, _n, _n, _n, _n, [64, 68, 71], _n, _n, _n, _n, _n],
+          [68, _n, 71, _n, 74, _n, 76, _n, [71, 4], _n, _n, _n, 64, _n, 68, _n]
+        ),
+      ],
+    },
+
+    // 6. Phantom Manor — Haunted Gothic Pipe Organ & Music Box (D harmonic minor, 116 BPM)
+    'phantom-manor': {
+      bpm: 116,
+      swing: 0.14,
+      cutoff: 2700,
+      delayMix: 0.28,
+      drumVol: 0.68,
+      leadPatch: 'bell',
+      leadVol: 0.105,
+      bassPatch: 'bassPluck',
+      bassVol: 0.15,
+      chordPatch: 'organ',
+      chordVol: 0.08,
+      bars: [
+        makeBar(
+          'B..r.w.rB..r.w.r',
+          [38, _n, _n, _n, _n, _n, 45, _n, 38, _n, _n, _n, _n, _n, 45, _n],
+          [[50, 57, 62, 65], _n, _n, _n, _n, _n, _n, _n, [57, 62, 65], _n, _n, _n, _n, _n, _n, _n],
+          [74, _n, _n, 77, [76, 2], _n, 73, _n, [74, 4], _n, _n, _n, 69, _n, _n, _n]
+        ),
+        makeBar(
+          'B..r.w.rB..rS..r',
+          [34, _n, _n, _n, _n, _n, 41, _n, 34, _n, _n, _n, _n, _n, 41, _n],
+          [[58, 62, 65], _n, _n, _n, _n, _n, _n, _n, [58, 62, 65], _n, _n, _n, _n, _n, _n, _n],
+          [70, _n, _n, 74, [72, 2], _n, 70, _n, [69, 4], _n, _n, _n, _n, _n, 65, _n]
+        ),
+        makeBar(
+          'B..r.w.rB..r.w.r',
+          [43, _n, _n, _n, _n, _n, 50, _n, 43, _n, _n, _n, _n, _n, 50, _n],
+          [[55, 62, 67], _n, _n, _n, _n, _n, _n, _n, [58, 62, 67], _n, _n, _n, _n, _n, _n, _n],
+          [67, _n, _n, 70, [74, 2], _n, 79, _n, [77, 4], _n, _n, _n, 74, _n, _n, _n]
+        ),
+        makeBar(
+          'B..r.w.rB..rS.w.',
+          [33, _n, _n, _n, _n, _n, 40, _n, 33, _n, _n, _n, 45, _n, 40, _n],
+          [[57, 61, 64], _n, _n, _n, _n, _n, _n, _n, [55, 61, 64], _n, _n, _n, _n, _n, _n, _n],
+          [73, _n, _n, 76, [79, 2], _n, 76, _n, [73, 4], _n, _n, _n, 69, _n, 64, _n]
+        ),
+      ],
+    },
+
+    // 7. Goal Rush — Stadium Carnival Samba (G major, 126 BPM)
+    'goal-rush': {
+      bpm: 126,
+      swing: 0.08,
+      cutoff: 3500,
+      delayMix: 0.12,
+      drumVol: 0.92,
+      leadPatch: 'whistle',
+      leadVol: 0.12,
+      bassPatch: 'bassFm',
+      bassVol: 0.15,
+      chordPatch: 'organ',
+      chordVol: 0.07,
+      bars: [
+        makeBar(
+          'K.w.S.whK.KwS.w.',
+          [43, _n, _n, 50, _n, _n, 43, _n, 43, _n, _n, 50, _n, _n, 43, _n],
+          [[59, 62, 67], _n, _n, [59, 62, 67], _n, _n, [59, 62, 67], _n, _n, _n, [59, 62, 67], _n, [59, 62, 67], _n, _n, _n],
+          [[79, 3], _n, _n, 76, [74, 2], _n, [71, 2], _n, 74, _n, 76, _n, [79, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'K.w.S.whK.KwS.wo',
+          [40, _n, _n, 47, _n, _n, 40, _n, 40, _n, _n, 47, _n, _n, 40, _n],
+          [[59, 64, 67], _n, _n, [59, 64, 67], _n, _n, [59, 64, 67], _n, _n, _n, [59, 64, 67], _n, [59, 64, 67], _n, _n, _n],
+          [[76, 3], _n, _n, 74, [71, 2], _n, [67, 2], _n, 71, _n, 74, _n, [76, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'K.w.S.whK.KwS.w.',
+          [48, _n, _n, 43, _n, _n, 48, _n, 48, _n, _n, 43, _n, _n, 48, _n],
+          [[60, 64, 67], _n, _n, [60, 64, 67], _n, _n, [60, 64, 67], _n, _n, _n, [60, 64, 67], _n, [60, 64, 67], _n, _n, _n],
+          [[72, 2], _n, 76, _n, [79, 3], _n, 76, [72, 2], _n, 74, _n, [76, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'K.w.S.whKKw.S.SS',
+          [50, _n, _n, 45, _n, _n, 50, _n, 50, _n, 45, _n, 43, _n, 50, _n],
+          [[60, 66, 69], _n, _n, [60, 66, 69], _n, _n, [60, 66, 69], _n, _n, _n, [60, 66, 69], _n, [62, 66, 69], _n, _n, _n],
+          [[74, 2], _n, 78, _n, [81, 3], _n, 78, [74, 2], _n, 72, _n, [71, 4], _n, _n, _n]
+        ),
+      ],
+    },
+
+    // 8. Ice Sumo — Crisp Winter Electro-Bounce (F major, 132 BPM)
+    'ice-sumo': {
+      bpm: 132,
+      swing: 0,
+      cutoff: 3900,
+      delayMix: 0.2,
+      drumVol: 0.88,
+      leadPatch: 'bell',
+      leadVol: 0.115,
+      bassPatch: 'bassFm',
+      bassVol: 0.15,
+      arpPatch: 'chipSquare',
+      arpVol: 0.03,
+      bars: [
+        makeBar(
+          'K.h.C.h.K.K.C.ho',
+          [41, _n, 53, _n, 41, _n, 48, _n, 41, _n, 53, _n, 48, _n, 45, _n],
+          [_n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n],
+          [[77, 2], _n, 72, _n, [77, 2], _n, 81, _n, [79, 3], _n, _n, 77, [76, 4], _n, _n, _n],
+          [65, 69, 72, 77, 65, 69, 72, 77, 65, 69, 72, 77, 65, 69, 72, 77]
+        ),
+        makeBar(
+          'K.h.C.h.K.K.C.h.',
+          [36, _n, 48, _n, 36, _n, 43, _n, 36, _n, 48, _n, 43, _n, 40, _n],
+          [_n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n],
+          [[72, 2], _n, 67, _n, [72, 2], _n, 76, _n, [74, 3], _n, _n, 72, [69, 4], _n, _n, _n],
+          [60, 64, 67, 72, 60, 64, 67, 72, 60, 64, 67, 72, 60, 64, 67, 72]
+        ),
+        makeBar(
+          'K.h.C.h.K.K.C.ho',
+          [38, _n, 50, _n, 38, _n, 45, _n, 34, _n, 46, _n, 34, _n, 41, _n],
+          [_n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n],
+          [[74, 2], _n, 69, _n, [74, 2], _n, 77, _n, [74, 3], _n, _n, 70, [69, 4], _n, _n, _n],
+          [62, 65, 69, 74, 62, 65, 69, 74, 58, 62, 65, 70, 58, 62, 65, 70]
+        ),
+        makeBar(
+          'K.h.C.h.K.T.C.CC',
+          [36, _n, 48, _n, 43, _n, 36, _n, 36, _n, 43, _n, 48, _n, 36, _n],
+          [_n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n],
+          [[72, 2], _n, 76, _n, [79, 3], _n, 76, [72, 2], _n, 74, _n, [76, 4], _n, _n, _n],
+          [60, 64, 67, 72, 60, 64, 67, 72, 60, 65, 67, 72, 60, 64, 67, 72]
+        ),
+      ],
+    },
+
+    // 9. Cake Fight — Sweet Bakery Funk / Disco Groove (Bb major, 120 BPM, swing)
+    'cake-fight': {
       bpm: 120,
-      leadType: 'triangle',
-      leadVol: 0.125,
-      bassVol: 0.145,
-      arpVol: 0.042,
-      cutoff: 3200,
+      swing: 0.2,
+      cutoff: 3400,
+      delayMix: 0.1,
+      drumVol: 0.92,
+      leadPatch: 'brass',
+      leadVol: 0.1,
+      bassPatch: 'bassFm',
+      bassVol: 0.155,
+      chordPatch: 'clav',
+      chordVol: 0.085,
       bars: [
-        { bass: [48, 55, 60, 55], arp: [64, 67, 72, 67] },
-        { bass: [43, 50, 55, 50], arp: [62, 67, 71, 67] },
-        { bass: [45, 52, 57, 52], arp: [64, 69, 72, 69] },
-        { bass: [41, 48, 53, 48], arp: [65, 69, 72, 69] },
-        { bass: [48, 55, 60, 55], arp: [64, 67, 72, 67] },
-        { bass: [41, 48, 53, 48], arp: [65, 69, 72, 69] },
-        { bass: [50, 57, 62, 57], arp: [65, 69, 74, 69] },
-        { bass: [43, 50, 55, 50], arp: [65, 67, 71, 67] },
+        makeBar(
+          'K..hS.h.K.KhS.ho',
+          [34, _n, _n, 46, _n, _n, 41, _n, 43, _n, 46, _n, 41, _n, _n, _n],
+          [_n, _n, [62, 65, 68], _n, _n, _n, [62, 65, 68], _n, _n, _n, _n, [62, 65, 68], _n, _n, [62, 65, 68], _n],
+          [[70, 2], _n, 74, _n, [77, 2], _n, 74, _n, _n, 72, 70, _n, [67, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'K..hS.h.K.KhS.h.',
+          [39, _n, _n, 51, _n, _n, 46, _n, 48, _n, 51, _n, 46, _n, _n, _n],
+          [_n, _n, [63, 67, 70], _n, _n, _n, [63, 67, 70], _n, _n, _n, _n, [63, 67, 70], _n, _n, [63, 67, 70], _n],
+          [[75, 2], _n, 74, _n, [70, 2], _n, 67, _n, _n, 70, 72, _n, [74, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'K..hS.h.K.KhS.ho',
+          [43, _n, _n, 55, _n, _n, 50, _n, 43, _n, 50, _n, 53, _n, _n, _n],
+          [_n, _n, [62, 65, 67], _n, _n, _n, [62, 65, 67], _n, _n, _n, _n, [62, 65, 67], _n, _n, [62, 65, 67], _n],
+          [[79, 2], _n, 77, _n, [74, 2], _n, 70, _n, _n, 74, 77, _n, [79, 4], _n, _n, _n]
+        ),
+        makeBar(
+          'K..hS.h.K.KS.S.S',
+          [41, _n, _n, 53, _n, _n, 48, _n, 41, _n, 45, _n, 48, _n, 53, _n],
+          [_n, _n, [60, 65, 69], _n, _n, _n, [60, 65, 69], _n, _n, _n, [60, 63, 69], _n, _n, _n, [60, 63, 69], _n],
+          [[77, 2], _n, 74, _n, [72, 2], _n, 69, _n, [65, 2], _n, [69, 2], _n, [72, 4], _n, _n, _n]
+        ),
       ],
-      melody: [
-        72, null, 76, null, 79, null, 76, 79,
-        74, null, 71, 74, 79, null, null, null,
-        76, null, 72, null, 69, null, 72, 76,
-        74, null, 72, 69, 65, null, null, null,
-        72, null, 76, null, 79, null, 84, null,
-        81, null, 79, 77, 76, null, 72, null,
-        74, null, 77, null, 81, null, 77, 74,
-        79, null, 76, 74, 71, null, 74, null,
+    },
+
+    // 10. Sky Stack — Dreamy Cloud Chiptune / Floating Pad (D major, 122 BPM)
+    'sky-stack': {
+      bpm: 122,
+      swing: 0,
+      cutoff: 3600,
+      delayMix: 0.25,
+      drumVol: 0.78,
+      leadPatch: 'chipSquare',
+      leadVol: 0.09,
+      bassPatch: 'bassPluck',
+      bassVol: 0.14,
+      chordPatch: 'organ',
+      chordVol: 0.055,
+      arpPatch: 'bell',
+      arpVol: 0.03,
+      bars: [
+        makeBar(
+          'K..h.hS.K.h..hSo',
+          [38, _n, _n, _n, 45, _n, _n, _n, 38, _n, _n, _n, 45, _n, _n, _n],
+          [[62, 66, 69], _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n],
+          [[74, 3], _n, _n, 78, [81, 4], _n, _n, _n, [78, 2], _n, [76, 2], _n, [74, 4], _n, _n, _n],
+          [62, _n, 66, _n, 69, _n, 74, _n, 62, _n, 66, _n, 69, _n, 74, _n]
+        ),
+        makeBar(
+          'K..h.hS.K.h..hS.',
+          [45, _n, _n, _n, 52, _n, _n, _n, 45, _n, _n, _n, 52, _n, _n, _n],
+          [[61, 64, 69], _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n],
+          [[73, 3], _n, _n, 76, [81, 4], _n, _n, _n, [79, 2], _n, [76, 2], _n, [73, 4], _n, _n, _n],
+          [61, _n, 64, _n, 69, _n, 73, _n, 61, _n, 64, _n, 69, _n, 73, _n]
+        ),
+        makeBar(
+          'K..h.hS.K.h..hSo',
+          [47, _n, _n, _n, 54, _n, _n, _n, 47, _n, _n, _n, 54, _n, _n, _n],
+          [[62, 66, 71], _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n, _n],
+          [[71, 3], _n, _n, 74, [78, 4], _n, _n, _n, [74, 2], _n, [73, 2], _n, [71, 4], _n, _n, _n],
+          [59, _n, 62, _n, 66, _n, 71, _n, 59, _n, 62, _n, 66, _n, 71, _n]
+        ),
+        makeBar(
+          'K..h.hS.K.h.S.hS',
+          [43, _n, _n, _n, 50, _n, _n, _n, 45, _n, _n, _n, 52, _n, _n, _n],
+          [[62, 67, 71], _n, _n, _n, _n, _n, _n, _n, [61, 64, 69], _n, _n, _n, _n, _n, _n, _n],
+          [[79, 3], _n, _n, 78, [74, 4], _n, _n, _n, [76, 4], _n, _n, _n, [73, 4], _n, _n, _n],
+          [59, _n, 62, _n, 67, _n, 71, _n, 61, _n, 64, _n, 69, _n, 76, _n]
+        ),
+      ],
+    },
+
+    // 11. Podium — Grand Champion Brass Fanfare & Timpani (C major, 118 BPM)
+    podium: {
+      bpm: 118,
+      swing: 0,
+      cutoff: 3400,
+      delayMix: 0.2,
+      drumVol: 0.9,
+      leadPatch: 'brass',
+      leadVol: 0.125,
+      bassPatch: 'bassSaw',
+      bassVol: 0.145,
+      chordPatch: 'organ',
+      chordVol: 0.065,
+      arpPatch: 'bell',
+      arpVol: 0.032,
+      bars: [
+        makeBar(
+          'B.t.S.TTB.B.S.tS',
+          [48, _n, _n, _n, 55, _n, _n, _n, 48, _n, _n, _n, 55, _n, 48, _n],
+          [[60, 64, 67], _n, _n, _n, _n, _n, _n, _n, [60, 64, 67], _n, _n, _n, _n, _n, _n, _n],
+          [[72, 4], _n, _n, _n, [76, 2], _n, [79, 2], _n, [84, 6], _n, _n, _n, _n, _n, 79, _n],
+          [64, _n, 67, _n, 72, _n, 67, _n, 64, _n, 67, _n, 72, _n, 67, _n]
+        ),
+        makeBar(
+          'B.t.S.h.B.B.S.tS',
+          [43, _n, _n, _n, 50, _n, _n, _n, 43, _n, _n, _n, 50, _n, 43, _n],
+          [[59, 62, 67], _n, _n, _n, _n, _n, _n, _n, [59, 62, 67], _n, _n, _n, _n, _n, _n, _n],
+          [[79, 3], _n, _n, 76, [74, 3], _n, _n, 71, [74, 4], _n, _n, _n, [79, 4], _n, _n, _n],
+          [62, _n, 67, _n, 71, _n, 67, _n, 62, _n, 67, _n, 71, _n, 67, _n]
+        ),
+        makeBar(
+          'B.t.S.TTB.B.S.tS',
+          [45, _n, _n, _n, 52, _n, _n, _n, 41, _n, _n, _n, 48, _n, 41, _n],
+          [[60, 64, 69], _n, _n, _n, _n, _n, _n, _n, [60, 65, 69], _n, _n, _n, _n, _n, _n, _n],
+          [[76, 3], _n, _n, 72, [69, 3], _n, _n, 72, [77, 4], _n, _n, _n, [76, 2], _n, [72, 2], _n],
+          [64, _n, 69, _n, 72, _n, 69, _n, 65, _n, 69, _n, 72, _n, 69, _n]
+        ),
+        makeBar(
+          'B.t.S.h.B.TTS.SS',
+          [50, _n, _n, _n, 45, _n, _n, _n, 43, _n, 50, _n, 55, _n, 43, _n],
+          [[62, 65, 69], _n, _n, _n, _n, _n, _n, _n, [62, 67, 71], _n, _n, _n, _n, _n, _n, _n],
+          [[74, 3], _n, _n, 77, [81, 4], _n, _n, _n, [79, 4], _n, _n, _n, [74, 2], _n, [79, 2], _n],
+          [65, _n, 69, _n, 74, _n, 69, _n, 67, _n, 71, _n, 74, _n, 71, _n]
+        ),
       ],
     },
   };
+
+  // Backwards-compatible aliases if explicit generic theme is passed
+  MUSIC_THEMES.action = MUSIC_THEMES['tank-battle'];
+  MUSIC_THEMES.party = MUSIC_THEMES['cake-fight'];
+  MUSIC_THEMES.heist = MUSIC_THEMES['night-museum-heist'];
 
   function resolveMusicTheme(explicitTheme) {
     if (explicitTheme && MUSIC_THEMES[explicitTheme]) return MUSIC_THEMES[explicitTheme];
     const path = (global.location && global.location.pathname) || '';
     if (/podium/.test(path)) return MUSIC_THEMES.podium;
-    if (/night-museum-heist|phantom-manor/.test(path)) return MUSIC_THEMES.heist;
-    if (/cake-fight|goal-rush|ice-sumo|sky-stack/.test(path)) return MUSIC_THEMES.party;
-    return MUSIC_THEMES.action;
+    if (/night-museum-heist/.test(path)) return MUSIC_THEMES['night-museum-heist'];
+    if (/phantom-manor/.test(path)) return MUSIC_THEMES['phantom-manor'];
+    if (/tank-battle/.test(path)) return MUSIC_THEMES['tank-battle'];
+    if (/road-rush/.test(path)) return MUSIC_THEMES['road-rush'];
+    if (/bull-rush/.test(path)) return MUSIC_THEMES['bull-rush'];
+    if (/hot-potato/.test(path)) return MUSIC_THEMES['hot-potato'];
+    if (/goal-rush/.test(path)) return MUSIC_THEMES['goal-rush'];
+    if (/ice-sumo/.test(path)) return MUSIC_THEMES['ice-sumo'];
+    if (/cake-fight/.test(path)) return MUSIC_THEMES['cake-fight'];
+    if (/sky-stack/.test(path)) return MUSIC_THEMES['sky-stack'];
+    return MUSIC_THEMES['tank-battle'];
   }
 
   function midiFreq(midi) {
@@ -446,7 +847,8 @@
     const muEl = opts && opts.muteBtn;
     const musicEnabled = !(opts && opts.music === false);
     const theme = resolveMusicTheme(opts && opts.musicTheme);
-    const stepSec = 60 / theme.bpm / 2;
+    const stepSec = 60 / theme.bpm / 4; // 16th-note resolution
+    const totalSteps = theme.bars.length * 16;
     let ctx = null;
     let noiseBuf = null;
     let muted = false;
@@ -455,7 +857,12 @@
     let musicWanted = false;
     let musicTimer = 0;
     let musicBus = null;
+    let fxBus = null;
     let musicFilter = null;
+    let masterComp = null;
+    let delayNode = null;
+    let delayFeedback = null;
+    let delayFilter = null;
     const staleNodes = [];
     let nextStepTime = 0;
     let currentStep = 0;
@@ -464,11 +871,43 @@
       if (muEl) muEl.textContent = muted ? '\u{1F507}' : '\u{1F50A}';
     }
 
+    function ensureMasterComp() {
+      if (!ctx) return null;
+      if (!masterComp) {
+        if (typeof ctx.createDynamicsCompressor === 'function') {
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-12, ctx.currentTime);
+          comp.knee.setValueAtTime(12, ctx.currentTime);
+          comp.ratio.setValueAtTime(6, ctx.currentTime);
+          comp.attack.setValueAtTime(0.003, ctx.currentTime);
+          comp.release.setValueAtTime(0.14, ctx.currentTime);
+          comp.connect(ctx.destination);
+          masterComp = comp;
+        } else {
+          masterComp = ctx.destination;
+        }
+      }
+      return masterComp;
+    }
+
+    function ensureNoiseBuf() {
+      if (!ctx) return null;
+      if (!noiseBuf) {
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const ch = noiseBuf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      }
+      return noiseBuf;
+    }
+
     function cleanupStaleNodes() {
       while (staleNodes.length) {
-        const pair = staleNodes.pop();
-        try { pair.bus.disconnect(); } catch (_) {}
-        try { pair.filter.disconnect(); } catch (_) {}
+        const bundle = staleNodes.pop();
+        for (let i = 0; i < bundle.length; i++) {
+          try {
+            if (bundle[i]) bundle[i].disconnect();
+          } catch (_) {}
+        }
       }
     }
 
@@ -478,61 +917,406 @@
         musicTimer = 0;
       }
       if (musicBus && ctx) {
-        const oldBus = musicBus;
-        const oldFilter = musicFilter;
+        const oldNodes = [musicBus, fxBus, musicFilter, delayNode, delayFeedback, delayFilter];
         musicBus = null;
+        fxBus = null;
         musicFilter = null;
+        delayNode = null;
+        delayFeedback = null;
+        delayFilter = null;
         try {
           const now = ctx.currentTime;
-          oldBus.gain.cancelScheduledValues(now);
-          oldBus.gain.setValueAtTime(Math.max(oldBus.gain.value, 0.0001), now);
-          oldBus.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+          oldNodes[0].gain.cancelScheduledValues(now);
+          oldNodes[0].gain.setValueAtTime(Math.max(oldNodes[0].gain.value, 0.0001), now);
+          oldNodes[0].gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
         } catch (_) {}
-        staleNodes.push({ bus: oldBus, filter: oldFilter });
+        staleNodes.push(oldNodes);
       }
     }
 
-    function playMusicVoice(freq, time, dur, type, vol, endFreq) {
+    function connectVoice(node, sendFx) {
+      if (!musicBus) return;
+      node.connect(musicBus);
+      if (sendFx && fxBus) node.connect(fxBus);
+    }
+
+    function playOscEnv(freq, time, dur, type, vol, endFreq, sendFx) {
       if (!ctx || !musicBus) return;
       const o = ctx.createOscillator();
       const g = ctx.createGain();
       o.type = type;
       o.frequency.setValueAtTime(freq, time);
-      if (endFreq !== undefined) {
+      if (endFreq !== undefined && endFreq !== null) {
         o.frequency.exponentialRampToValueAtTime(Math.max(endFreq, 20), time + dur);
       }
       g.gain.setValueAtTime(0.0001, time);
-      g.gain.linearRampToValueAtTime(vol, time + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0005, time + dur);
+      g.gain.linearRampToValueAtTime(vol, time + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0004, time + dur);
       o.connect(g);
-      g.connect(musicBus);
+      connectVoice(g, sendFx);
       o.start(time);
       o.stop(time + dur + 0.02);
     }
 
+    function playNoiseHit(time, dur, filterType, f0, f1, q, vol) {
+      if (!ctx || !musicBus) return;
+      const buf = ensureNoiseBuf();
+      if (!buf) return;
+      const s = ctx.createBufferSource();
+      const fl = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      s.buffer = buf;
+      fl.type = filterType;
+      fl.frequency.setValueAtTime(f0, time);
+      if (f1 && f1 !== f0) {
+        fl.frequency.exponentialRampToValueAtTime(Math.max(f1, 40), time + dur);
+      }
+      fl.Q.setValueAtTime(q, time);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(vol, time + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0004, time + dur);
+      s.connect(fl);
+      fl.connect(g);
+      g.connect(musicBus);
+      s.start(time);
+      s.stop(time + dur + 0.02);
+    }
+
+    function playDrum(ch, time, scale) {
+      const s = scale || 1;
+      switch (ch) {
+        case 'K': // Tight arcade punch kick
+          playOscEnv(145, time, 0.11, 'sine', 0.24 * s, 44, false);
+          break;
+        case 'B': // Heavy booming kick / timpani hit
+          playOscEnv(122, time, 0.16, 'sine', 0.27 * s, 38, false);
+          playOscEnv(240, time, 0.025, 'triangle', 0.07 * s, 80, false);
+          break;
+        case 'S': // Snappy noise + wood snare
+          playNoiseHit(time, 0.105, 'bandpass', 1800, 1100, 0.9, 0.14 * s);
+          playOscEnv(195, time, 0.06, 'triangle', 0.105 * s, 110, false);
+          break;
+        case 'C': // Layered synthwave/funk clap
+          playNoiseHit(time, 0.095, 'bandpass', 1450, 1200, 1.1, 0.11 * s);
+          playNoiseHit(time + 0.014, 0.11, 'bandpass', 1650, 1150, 1.0, 0.10 * s);
+          break;
+        case 'h': // Crisp closed hi-hat
+          playNoiseHit(time, 0.032, 'highpass', 7200, 7200, 0.7, 0.055 * s);
+          break;
+        case 'o': // Open hi-hat sizzle
+          playNoiseHit(time, 0.15, 'highpass', 6000, 5200, 0.7, 0.065 * s);
+          break;
+        case 'r': // Clave / rimshot click
+          playOscEnv(1180, time, 0.026, 'triangle', 0.08 * s, 840, false);
+          break;
+        case 'w': // Carnival agogo / cowbell
+          playOscEnv(560, time, 0.065, 'square', 0.038 * s, 540, false);
+          playOscEnv(845, time, 0.055, 'triangle', 0.045 * s, 825, false);
+          break;
+        case 't': // Low tom
+          playOscEnv(155, time, 0.14, 'sine', 0.17 * s, 82, false);
+          break;
+        case 'T': // High tom
+          playOscEnv(235, time, 0.11, 'sine', 0.15 * s, 138, false);
+          break;
+      }
+    }
+
+    function playPatch(patch, freq, time, dur, vol, sendFx) {
+      if (!ctx || !musicBus) return;
+      switch (patch) {
+        case 'brass': {
+          const o1 = ctx.createOscillator();
+          const o2 = ctx.createOscillator();
+          const fl = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          o1.type = 'sawtooth';
+          o2.type = 'sawtooth';
+          o1.frequency.setValueAtTime(freq * 0.996, time);
+          o2.frequency.setValueAtTime(freq * 1.004, time);
+          fl.type = 'lowpass';
+          fl.Q.setValueAtTime(1.4, time);
+          fl.frequency.setValueAtTime(Math.min(freq * 1.6, 1200), time);
+          fl.frequency.exponentialRampToValueAtTime(Math.min(freq * 4.8, 5200), time + Math.min(0.05, dur * 0.35));
+          fl.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.8, 420), time + dur);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(vol * 0.65, time + 0.018);
+          g.gain.exponentialRampToValueAtTime(0.0005, time + dur);
+          o1.connect(fl);
+          o2.connect(fl);
+          fl.connect(g);
+          connectVoice(g, sendFx);
+          o1.start(time);
+          o2.start(time);
+          o1.stop(time + dur + 0.02);
+          o2.stop(time + dur + 0.02);
+          break;
+        }
+        case 'sawLead': {
+          const o1 = ctx.createOscillator();
+          const o2 = ctx.createOscillator();
+          const fl = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          o1.type = 'sawtooth';
+          o2.type = 'sawtooth';
+          o1.frequency.setValueAtTime(freq * 0.995, time);
+          o2.frequency.setValueAtTime(freq * 1.005, time);
+          fl.type = 'lowpass';
+          fl.frequency.setValueAtTime(3400, time);
+          fl.Q.setValueAtTime(1.1, time);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(vol * 0.55, time + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0005, time + dur);
+          o1.connect(fl);
+          o2.connect(fl);
+          fl.connect(g);
+          connectVoice(g, sendFx);
+          o1.start(time);
+          o2.start(time);
+          o1.stop(time + dur + 0.02);
+          o2.stop(time + dur + 0.02);
+          break;
+        }
+        case 'chipSquare': {
+          const o = ctx.createOscillator();
+          const fl = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          o.type = 'square';
+          o.frequency.setValueAtTime(freq, time);
+          fl.type = 'lowpass';
+          fl.frequency.setValueAtTime(4000, time);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(vol * 0.65, time + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.0005, time + dur);
+          o.connect(fl);
+          fl.connect(g);
+          connectVoice(g, sendFx);
+          o.start(time);
+          o.stop(time + dur + 0.02);
+          break;
+        }
+        case 'whistle': {
+          const o1 = ctx.createOscillator();
+          const o2 = ctx.createOscillator();
+          const g = ctx.createGain();
+          o1.type = 'sine';
+          o2.type = 'triangle';
+          o1.frequency.setValueAtTime(freq * 0.97, time);
+          o1.frequency.exponentialRampToValueAtTime(freq, time + 0.022);
+          o2.frequency.setValueAtTime(freq * 2, time);
+          const g2 = ctx.createGain();
+          g2.gain.setValueAtTime(0.14, time);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(vol, time + 0.018);
+          g.gain.exponentialRampToValueAtTime(0.0005, time + dur);
+          o1.connect(g);
+          o2.connect(g2);
+          g2.connect(g);
+          connectVoice(g, sendFx);
+          o1.start(time);
+          o2.start(time);
+          o1.stop(time + dur + 0.02);
+          o2.stop(time + dur + 0.02);
+          break;
+        }
+        case 'pizz': {
+          const o = ctx.createOscillator();
+          const fl = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          const d = Math.min(dur, 0.17);
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(freq, time);
+          fl.type = 'lowpass';
+          fl.Q.setValueAtTime(1.8, time);
+          fl.frequency.setValueAtTime(Math.min(freq * 5.2, 4800), time);
+          fl.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.1, 220), time + d);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(vol, time + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.0005, time + d);
+          o.connect(fl);
+          fl.connect(g);
+          connectVoice(g, sendFx);
+          o.start(time);
+          o.stop(time + d + 0.02);
+          break;
+        }
+        case 'organ': {
+          const o1 = ctx.createOscillator();
+          const o2 = ctx.createOscillator();
+          const g2 = ctx.createGain();
+          const g = ctx.createGain();
+          o1.type = 'triangle';
+          o2.type = 'sine';
+          o1.frequency.setValueAtTime(freq, time);
+          o2.frequency.setValueAtTime(freq * 2, time);
+          g2.gain.setValueAtTime(0.4, time);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(vol, time + 0.016);
+          g.gain.exponentialRampToValueAtTime(0.0006, time + dur);
+          o1.connect(g);
+          o2.connect(g2);
+          g2.connect(g);
+          connectVoice(g, sendFx);
+          o1.start(time);
+          o2.start(time);
+          o1.stop(time + dur + 0.02);
+          o2.stop(time + dur + 0.02);
+          break;
+        }
+        case 'bell': {
+          const car = ctx.createOscillator();
+          const mod = ctx.createOscillator();
+          const modG = ctx.createGain();
+          const g = ctx.createGain();
+          car.type = 'sine';
+          mod.type = 'sine';
+          car.frequency.setValueAtTime(freq, time);
+          mod.frequency.setValueAtTime(freq * 2.41, time);
+          modG.gain.setValueAtTime(freq * 1.35, time);
+          modG.gain.exponentialRampToValueAtTime(1, time + Math.min(dur * 0.7, 0.24));
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(vol, time + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.0004, time + dur);
+          mod.connect(modG);
+          modG.connect(car.frequency);
+          car.connect(g);
+          connectVoice(g, sendFx);
+          car.start(time);
+          mod.start(time);
+          car.stop(time + dur + 0.02);
+          mod.stop(time + dur + 0.02);
+          break;
+        }
+        case 'clav': {
+          const o = ctx.createOscillator();
+          const fl = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          const d = Math.min(dur, 0.14);
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(freq, time);
+          fl.type = 'bandpass';
+          fl.Q.setValueAtTime(1.8, time);
+          fl.frequency.setValueAtTime(2500, time);
+          fl.frequency.exponentialRampToValueAtTime(680, time + d);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(vol, time + 0.003);
+          g.gain.exponentialRampToValueAtTime(0.0005, time + d);
+          o.connect(fl);
+          fl.connect(g);
+          connectVoice(g, false);
+          o.start(time);
+          o.stop(time + d + 0.02);
+          break;
+        }
+        case 'bassSaw': {
+          const o = ctx.createOscillator();
+          const fl = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(freq, time);
+          fl.type = 'lowpass';
+          fl.Q.setValueAtTime(1.5, time);
+          fl.frequency.setValueAtTime(860, time);
+          fl.frequency.exponentialRampToValueAtTime(220, time + dur);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(vol, time + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+          o.connect(fl);
+          fl.connect(g);
+          connectVoice(g, false);
+          o.start(time);
+          o.stop(time + dur + 0.02);
+          break;
+        }
+        case 'bassFm': {
+          const car = ctx.createOscillator();
+          const mod = ctx.createOscillator();
+          const modG = ctx.createGain();
+          const g = ctx.createGain();
+          car.type = 'triangle';
+          mod.type = 'sine';
+          car.frequency.setValueAtTime(freq, time);
+          mod.frequency.setValueAtTime(freq * 2, time);
+          modG.gain.setValueAtTime(freq * 1.4, time);
+          modG.gain.exponentialRampToValueAtTime(1, time + 0.07);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(vol, time + 0.005);
+          g.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+          mod.connect(modG);
+          modG.connect(car.frequency);
+          car.connect(g);
+          connectVoice(g, false);
+          car.start(time);
+          mod.start(time);
+          car.stop(time + dur + 0.02);
+          mod.stop(time + dur + 0.02);
+          break;
+        }
+        case 'bassPluck': {
+          const o = ctx.createOscillator();
+          const fl = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, time);
+          fl.type = 'lowpass';
+          fl.frequency.setValueAtTime(720, time);
+          fl.frequency.exponentialRampToValueAtTime(210, time + dur);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(vol, time + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0008, time + dur);
+          o.connect(fl);
+          fl.connect(g);
+          connectVoice(g, false);
+          o.start(time);
+          o.stop(time + dur + 0.02);
+          break;
+        }
+        default:
+          playOscEnv(freq, time, dur, 'triangle', vol, null, sendFx);
+      }
+    }
+
     function scheduleMusicStep(step, time) {
-      const bar = theme.bars[Math.floor(step / 8)];
-      const beatStep = step % 8;
+      const bar = theme.bars[Math.floor(step / 16)];
+      const s = step % 16;
+      const t = time + (s % 2 === 1 ? stepSec * (theme.swing || 0) : 0);
 
-      const leadMidi = theme.melody[step];
-      if (leadMidi !== null) {
-        const freq = midiFreq(leadMidi);
-        playMusicVoice(freq, time, stepSec * 0.85, theme.leadType, theme.leadVol);
-        playMusicVoice(freq * 2, time, stepSec * 0.45, 'sine', theme.leadVol * 0.25);
+      // 1. Expressive Lead Melody ([midi, stepLen] or midi)
+      const leadItem = bar.melody && bar.melody[s];
+      if (leadItem !== null && leadItem !== undefined) {
+        const midi = Array.isArray(leadItem) ? leadItem[0] : leadItem;
+        const lenSteps = Array.isArray(leadItem) ? leadItem[1] : 1;
+        const dur = Math.max(stepSec * 0.72, stepSec * lenSteps * 0.9);
+        playPatch(theme.leadPatch, midiFreq(midi), t, dur, theme.leadVol, true);
       }
 
-      if (beatStep % 2 === 0) {
-        playMusicVoice(midiFreq(bar.bass[beatStep / 2]), time, stepSec * 0.92, 'triangle', theme.bassVol);
-      } else {
-        playMusicVoice(midiFreq(bar.arp[(beatStep - 1) / 2]), time, stepSec * 0.65, 'sine', theme.arpVol);
+      // 2. Bassline
+      const bassMidi = bar.bass && bar.bass[s];
+      if (bassMidi !== null && bassMidi !== undefined) {
+        playPatch(theme.bassPatch || 'bassFm', midiFreq(bassMidi), t, stepSec * 1.7, theme.bassVol, false);
       }
 
-      if (beatStep === 0 || beatStep === 4) {
-        playMusicVoice(124, time, 0.085, 'sine', 0.09, 44);
-      } else if (beatStep === 2 || beatStep === 6) {
-        playMusicVoice(920, time, 0.036, 'triangle', 0.032, 580);
-      } else {
-        playMusicVoice(3400, time, 0.016, 'sine', 0.01);
+      // 3. Chord / Stab Voicings
+      const chordNotes = bar.chords && bar.chords[s];
+      if (chordNotes && chordNotes.length) {
+        const cPatch = theme.chordPatch || 'clav';
+        const cDur = cPatch === 'organ' ? stepSec * 4.2 : stepSec * 1.25;
+        const perNoteVol = (theme.chordVol || 0.06) / Math.sqrt(chordNotes.length);
+        for (let i = 0; i < chordNotes.length; i++) {
+          playPatch(cPatch, midiFreq(chordNotes[i]), t, cDur, perNoteVol, false);
+        }
+      }
+
+      // 4. Optional Shimmer / Synthwave Arp
+      const arpMidi = bar.arp && bar.arp[s];
+      if (arpMidi !== null && arpMidi !== undefined) {
+        playPatch(theme.arpPatch || 'chipSquare', midiFreq(arpMidi), t, stepSec * 0.75, theme.arpVol || 0.03, true);
+      }
+
+      // 5. Real Percussion Track
+      const drumCh = bar.drums && bar.drums[s];
+      if (drumCh && drumCh !== '.') {
+        playDrum(drumCh, t, theme.drumVol || 0.9);
       }
     }
 
@@ -546,7 +1330,7 @@
       while (nextStepTime < ctx.currentTime + 0.14) {
         scheduleMusicStep(currentStep, nextStepTime);
         nextStepTime += stepSec;
-        currentStep = (currentStep + 1) % 64;
+        currentStep = (currentStep + 1) % totalSteps;
       }
     }
 
@@ -555,23 +1339,51 @@
       if (musicTimer || !ctx || ctx.state !== 'running') return;
       cleanupStaleNodes();
 
+      const out = ensureMasterComp() || ctx.destination;
+
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(theme.cutoff, ctx.currentTime);
-      filter.Q.setValueAtTime(0.6, ctx.currentTime);
+      filter.Q.setValueAtTime(0.7, ctx.currentTime);
 
       const bus = ctx.createGain();
       bus.gain.setValueAtTime(0.0001, ctx.currentTime);
-      bus.gain.exponentialRampToValueAtTime(0.38, ctx.currentTime + 0.28);
+      bus.gain.exponentialRampToValueAtTime(0.42, ctx.currentTime + 0.26);
 
       bus.connect(filter);
-      filter.connect(ctx.destination);
+      filter.connect(out);
+
+      let fBus = null;
+      let dNode = null;
+      let dFb = null;
+      let dFilt = null;
+      if (theme.delayMix && theme.delayMix > 0) {
+        fBus = ctx.createGain();
+        fBus.gain.setValueAtTime(theme.delayMix, ctx.currentTime);
+        dNode = ctx.createDelay(1.0);
+        dNode.delayTime.setValueAtTime(Math.min(0.45, stepSec * 3), ctx.currentTime);
+        dFilt = ctx.createBiquadFilter();
+        dFilt.type = 'lowpass';
+        dFilt.frequency.setValueAtTime(1900, ctx.currentTime);
+        dFb = ctx.createGain();
+        dFb.gain.setValueAtTime(0.24, ctx.currentTime);
+
+        fBus.connect(dNode);
+        dNode.connect(dFilt);
+        dFilt.connect(dFb);
+        dFb.connect(dNode);
+        dFilt.connect(filter);
+      }
 
       musicBus = bus;
+      fxBus = fBus;
       musicFilter = filter;
+      delayNode = dNode;
+      delayFeedback = dFb;
+      delayFilter = dFilt;
       nextStepTime = ctx.currentTime + 0.04;
       scheduleAhead();
-      musicTimer = setInterval(scheduleAhead, 45);
+      musicTimer = setInterval(scheduleAhead, 35);
     }
 
     function wake() {
@@ -627,23 +1439,20 @@
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g);
-      g.connect(ctx.destination);
+      g.connect(ensureMasterComp() || ctx.destination);
       o.start(t);
       o.stop(t + dur + 0.02);
     }
 
     function noise(dur, f0, f1, vol) {
       if (!ctx || muted) return;
-      if (!noiseBuf) {
-        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-        const ch = noiseBuf.getChannelData(0);
-        for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
-      }
+      const buf = ensureNoiseBuf();
+      if (!buf) return;
       const t = ctx.currentTime;
       const s = ctx.createBufferSource();
       const fl = ctx.createBiquadFilter();
       const g = ctx.createGain();
-      s.buffer = noiseBuf;
+      s.buffer = buf;
       fl.type = 'bandpass';
       fl.frequency.setValueAtTime(f0, t);
       fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
@@ -651,7 +1460,7 @@
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       s.connect(fl);
       fl.connect(g);
-      g.connect(ctx.destination);
+      g.connect(ensureMasterComp() || ctx.destination);
       s.start(t);
       s.stop(t + dur + 0.02);
     }
@@ -681,6 +1490,10 @@
       }
       stopMusicLoop();
       cleanupStaleNodes();
+      if (masterComp && ctx && masterComp !== ctx.destination) {
+        try { masterComp.disconnect(); } catch (_) {}
+      }
+      masterComp = null;
       if (ctx) {
         try {
           if (ctx.state !== 'closed' && typeof ctx.close === 'function') {

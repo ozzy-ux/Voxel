@@ -12,6 +12,7 @@ import {
 import { ChunkyButton } from './ChunkyButton';
 import { FullscreenButton } from './FullscreenButton';
 import { GameThumbnail } from './GameThumbnail';
+import { VoxelAvatar } from './VoxelAvatar';
 import {
   reportGameplayStart,
   reportGameplayStop,
@@ -19,16 +20,18 @@ import {
   requestPortalMidgameAd,
 } from '../platform/crazygames';
 import { publicUrl } from '../platform/publicUrl';
-import type { CharacterSelection } from '../utils/characters';
+import { VOXEL_ANIMALS, type CharacterSelection } from '../utils/characters';
 import { matchControls, PARTY_GAMES, type PartyGame, type PlayerCount } from '../utils/games';
 import type { LayoutTier } from '../utils/orientation';
 import { prefetchDocument } from '../utils/preloadAssets';
 import { soundEngine } from '../utils/sound';
 import {
+  buildTournamentCast,
   computeTournamentStandings,
   isTournamentComplete,
   resolveMatchOutcome,
   type MatchOutcome,
+  type TournamentParticipantAnimals,
   type TournamentSeriesState,
 } from '../utils/tournament';
 
@@ -110,6 +113,10 @@ export function GameHostView({
   const simPausedRef = useRef(false);
   const matchStartedRef = useRef(false);
   const podiumInitSentRef = useRef(false);
+  const quickCastRef = useRef<TournamentParticipantAnimals | null>(null);
+  if (!tournamentSeries && !quickCastRef.current) {
+    quickCastRef.current = buildTournamentCast(playerCount, characterSelection);
+  }
 
   const postToGame = (type: string, extra?: Record<string, unknown>) => {
     const target = podiumIframeRef.current?.contentWindow ?? iframeRef.current?.contentWindow;
@@ -209,6 +216,9 @@ export function GameHostView({
     setSimulationPaused(false);
     matchStartedRef.current = false;
     podiumInitSentRef.current = false;
+    if (!tournamentSeriesRef.current) {
+      quickCastRef.current = buildTournamentCast(playerCountRef.current, charSelRef.current);
+    }
   }, [game.id, runId]);
 
   useEffect(() => {
@@ -270,7 +280,11 @@ export function GameHostView({
       } else if (data.type === 'party:finish') {
         if (matchOutcomeRef.current) return;
         const ranks = Array.isArray(data.ranks) ? (data.ranks as string[]) : ['p1', 'p2', 'bot1', 'bot2'];
-        const outcome = resolveMatchOutcome(playerCountRef.current, ranks);
+        const activeCast =
+          tournamentSeriesRef.current?.participantAnimals ??
+          quickCastRef.current ??
+          buildTournamentCast(playerCountRef.current, charSelRef.current);
+        const outcome = resolveMatchOutcome(playerCountRef.current, ranks, activeCast);
         if (tournamentSeriesRef.current && iframeRef.current?.contentWindow) {
           iframeRef.current.contentWindow.postMessage(
             { source: 'voxel-party-hub', type: 'party:dispose' },
@@ -437,6 +451,11 @@ export function GameHostView({
     const target = iframeRef.current?.contentWindow;
     if (!target) return;
     matchStartedRef.current = true;
+    const activeCast =
+      tournamentSeriesRef.current?.participantAnimals ??
+      quickCastRef.current ??
+      buildTournamentCast(playerCountRef.current, charSelRef.current);
+    quickCastRef.current = activeCast;
     target.postMessage(
       {
         source: 'voxel-party-hub',
@@ -446,7 +465,7 @@ export function GameHostView({
           muted: isMutedRef.current,
           p1Animal: charSelRef.current.p1Animal,
           p2Animal: charSelRef.current.p2Animal,
-          participantAnimals: tournamentSeriesRef.current?.participantAnimals,
+          participantAnimals: activeCast,
         },
       },
       '*'
@@ -516,11 +535,12 @@ export function GameHostView({
 
   const getSummaryHeading = () => {
     if (!matchOutcome) return '';
-    if (playerCount === 2) {
-      if (matchOutcome.headToHeadWinner === 'p1') return 'Player 1 Wins!';
-      if (matchOutcome.headToHeadWinner === 'p2') return 'Player 2 Wins!';
-    }
-    return `${matchOutcome.winnerLabel} Wins!`;
+    const first = matchOutcome.standings[0];
+    if (!first) return '';
+    if (first.roleTag === 'YOU') return 'You Win!';
+    if (first.roleTag === 'P1') return 'Player 1 Wins!';
+    if (first.roleTag === 'P2') return 'Player 2 Wins!';
+    return `${first.label} Wins!`;
   };
 
   return (
@@ -816,36 +836,62 @@ export function GameHostView({
 
             {/* Standings List */}
             <ol className="my-4 flex w-full flex-col gap-1.5 text-left">
-              {matchOutcome.standings.map((entry) => (
-                <li
-                  key={entry.hubId}
-                  className={[
-                    'flex items-center justify-between rounded-xl border-[2.5px] border-[#07193D] px-3 py-1.5 text-sm font-bold',
-                    entry.rank === 1
-                      ? 'bg-[#1D64F2] text-white'
-                      : entry.isHuman
-                        ? 'bg-[#0938A8] text-white'
-                        : 'bg-[#072B8A]/80 text-blue-100',
-                  ].join(' ')}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className={[
-                        'flex h-6 w-6 items-center justify-center rounded-md border-2 border-[#07193D] font-display text-xs font-bold tabular-nums',
-                        entry.rank === 1
-                          ? 'bg-[#FFD426] text-[#241100]'
-                          : 'bg-[#07193D]/40 text-blue-100',
-                      ].join(' ')}
-                    >
-                      #{entry.rank}
+              {matchOutcome.standings.map((entry) => {
+                const animal = VOXEL_ANIMALS[entry.animalIndex] ?? VOXEL_ANIMALS[0];
+                const roleBadgeClass =
+                  entry.roleTag === 'YOU' || entry.roleTag === 'P1'
+                    ? 'bg-[#FFD426] text-[#241100] border-[#07193D]'
+                    : entry.roleTag === 'P2'
+                      ? 'bg-[#4ADE80] text-[#052E16] border-[#07193D]'
+                      : 'bg-[#07193D]/55 text-blue-200/85 border-[#07193D]/80';
+
+                return (
+                  <li
+                    key={entry.hubId}
+                    className={[
+                      'flex items-center justify-between rounded-xl border-[2.5px] border-[#07193D] px-3 py-1.5 text-sm font-bold',
+                      entry.rank === 1
+                        ? 'bg-[#1D64F2] text-white'
+                        : entry.isHuman
+                          ? 'bg-[#0938A8] text-white'
+                          : 'bg-[#072B8A]/80 text-blue-100',
+                    ].join(' ')}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={[
+                          'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 border-[#07193D] font-display text-xs font-bold tabular-nums',
+                          entry.rank === 1
+                            ? 'bg-[#FFD426] text-[#241100]'
+                            : 'bg-[#07193D]/40 text-blue-100',
+                        ].join(' ')}
+                      >
+                        #{entry.rank}
+                      </span>
+                      <span
+                        style={{ backgroundColor: animal.bgTint }}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 border-[#07193D]"
+                      >
+                        <VoxelAvatar animalIndex={entry.animalIndex} className="h-6 w-6" />
+                      </span>
+                      <span className="truncate font-display text-base tracking-wide">
+                        {entry.label}
+                      </span>
+                      <span
+                        className={[
+                          'shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold leading-none tracking-wide uppercase',
+                          roleBadgeClass,
+                        ].join(' ')}
+                      >
+                        {entry.roleTag}
+                      </span>
+                    </div>
+                    <span className="ml-2 shrink-0 font-display text-xs text-[#FFD426] tabular-nums">
+                      +{entry.points} pts
                     </span>
-                    <span>{entry.label}</span>
-                  </div>
-                  <span className="font-display text-xs text-[#FFD426] tabular-nums">
-                    +{entry.points} pts
-                  </span>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ol>
 
             <div className="flex w-full items-center justify-center gap-3">

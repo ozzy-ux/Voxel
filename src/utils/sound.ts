@@ -13,56 +13,86 @@ export function midiToFreq(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-const BPM = 116;
-const STEP_SEC = 60 / BPM / 2; // eighth-note grid (~0.2586s)
+const BPM = 114;
+const STEP_SEC = 60 / BPM / 4; // 16th-note grid (~0.1316s)
+const SWING = 0.16;
 const LOOKAHEAD_SEC = 0.14;
-const SCHEDULER_INTERVAL_MS = 45;
-const TOTAL_STEPS = 64; // 8 bars of 8 eighth-notes (~16.55s loop)
+const SCHEDULER_INTERVAL_MS = 35;
 
-interface BarHarmony {
-  bass: readonly [number, number, number, number];
-  arp: readonly [number, number, number, number];
+type LeadCell = number | readonly [number, number] | null;
+
+interface LobbyBar {
+  drums: string;
+  bass: readonly (number | null)[];
+  chords: readonly (readonly number[] | null)[];
+  melody: readonly LeadCell[];
 }
 
-// Upbeat toy-arcade progression: C -> Am7 -> F -> G7 -> Em7 -> Am7 -> Dm7 -> G7
-const BAR_HARMONIES: readonly BarHarmony[] = [
-  { bass: [48, 60, 55, 48], arp: [64, 67, 72, 67] }, // C
-  { bass: [45, 57, 52, 45], arp: [60, 64, 67, 64] }, // Am7
-  { bass: [41, 53, 48, 41], arp: [60, 65, 69, 65] }, // F
-  { bass: [43, 55, 50, 43], arp: [59, 62, 65, 62] }, // G7
-  { bass: [40, 52, 47, 40], arp: [59, 64, 67, 62] }, // Em7
-  { bass: [45, 57, 52, 45], arp: [60, 64, 69, 64] }, // Am7
-  { bass: [50, 62, 57, 48], arp: [65, 69, 72, 69] }, // Dm7
-  { bass: [43, 55, 50, 43], arp: [59, 62, 67, 62] }, // G7
+const _ = null;
+
+// Warm Nintendo-style lounge progression: Cmaj7 -> Am7 -> Fmaj7 -> G9 -> Em7 -> Am7 -> Dm9 -> G13
+const LOBBY_BARS: readonly LobbyBar[] = [
+  {
+    drums: 'K..h.r.hK.h..r.o',
+    bass: [48, _, _, _, 55, _, _, _, 48, _, _, 52, 55, _, _, _],
+    chords: [[60, 64, 67, 71], _, _, _, _, _, [60, 64, 67, 71], _, _, _, _, _, [60, 64, 67, 71], _, _, _],
+    melody: [[67, 3], _, _, 72, [76, 4], _, _, _, [74, 2], _, 72, _, [71, 4], _, _, _],
+  },
+  {
+    drums: 'K..h.r.hK.h.S..h',
+    bass: [45, _, _, _, 52, _, _, _, 45, _, _, 48, 52, _, _, _],
+    chords: [[60, 64, 67, 69], _, _, _, _, _, [60, 64, 67, 69], _, _, _, _, _, [60, 64, 67, 69], _, _, _],
+    melody: [[72, 3], _, _, 69, [67, 4], _, _, _, 64, _, 67, _, [69, 4], _, _, _],
+  },
+  {
+    drums: 'K..h.r.hK.h..r.o',
+    bass: [41, _, _, _, 48, _, _, _, 41, _, _, 45, 48, _, _, _],
+    chords: [[60, 64, 65, 69], _, _, _, _, _, [60, 64, 65, 69], _, _, _, _, _, [60, 64, 65, 69], _, _, _],
+    melody: [[65, 2], _, 69, _, [72, 3], _, _, 69, [72, 2], _, 74, _, [72, 4], _, _, _],
+  },
+  {
+    drums: 'K..h.r.hK.K.S.rh',
+    bass: [43, _, _, _, 50, _, _, _, 43, _, _, 47, 50, _, 43, _],
+    chords: [[59, 62, 65, 69], _, _, _, _, _, [59, 62, 65, 69], _, _, _, _, _, [59, 62, 65, 67], _, _, _],
+    melody: [[74, 3], _, _, 71, [67, 4], _, _, _, 67, _, 69, _, [71, 4], _, _, _],
+  },
+  {
+    drums: 'K..h.r.hK.h..r.o',
+    bass: [40, _, _, _, 47, _, _, _, 40, _, _, 43, 47, _, _, _],
+    chords: [[59, 62, 64, 67], _, _, _, _, _, [59, 62, 64, 67], _, _, _, _, _, [59, 62, 64, 67], _, _, _],
+    melody: [[71, 2], _, 72, _, [74, 4], _, _, _, [76, 3], _, _, 74, [71, 4], _, _, _],
+  },
+  {
+    drums: 'K..h.r.hK.h.S..h',
+    bass: [45, _, _, _, 52, _, _, _, 45, _, _, 48, 52, _, _, _],
+    chords: [[60, 64, 67, 69], _, _, _, _, _, [60, 64, 67, 69], _, _, _, _, _, [60, 64, 67, 69], _, _, _],
+    melody: [[79, 3], _, _, 76, [72, 4], _, _, _, 69, _, 72, _, [74, 4], _, _, _],
+  },
+  {
+    drums: 'K..h.r.hK.h..r.o',
+    bass: [50, _, _, _, 45, _, _, _, 50, _, _, 45, 48, _, _, _],
+    chords: [[60, 64, 65, 69], _, _, _, _, _, [60, 64, 65, 69], _, _, _, _, _, [60, 64, 65, 69], _, _, _],
+    melody: [[74, 2], _, 72, _, [69, 3], _, _, 65, [69, 2], _, 72, _, [74, 4], _, _, _],
+  },
+  {
+    drums: 'K..h.r.hK.K.S.rS',
+    bass: [43, _, _, _, 50, _, _, _, 43, _, 47, _, 50, _, 43, _],
+    chords: [[59, 64, 65, 69], _, _, _, _, _, [59, 62, 65, 67], _, _, _, _, _, [59, 62, 65, 67], _, _, _],
+    melody: [[72, 2], _, 71, _, [67, 4], _, _, _, 69, _, 71, _, [74, 4], _, _, _],
+  },
 ];
 
-// Playful 8-bar marimba lead (null = rest)
-const MELODY_STEPS: readonly (number | null)[] = [
-  // Bar 0 (C)
-  67, null, 72, null, 76, null, 72, 74,
-  // Bar 1 (Am7)
-  72, null, 69, null, 67, null, 69, null,
-  // Bar 2 (F)
-  65, null, 69, null, 72, null, 69, 72,
-  // Bar 3 (G7)
-  74, null, 71, 67, null, null, 67, 69,
-  // Bar 4 (Em7)
-  71, null, 72, null, 74, null, 76, null,
-  // Bar 5 (Am7)
-  79, null, 76, null, 72, null, 69, 72,
-  // Bar 6 (Dm7)
-  74, null, 72, null, 69, null, 65, 69,
-  // Bar 7 (G7)
-  67, null, 71, null, 74, null, 71, null,
-];
+const TOTAL_STEPS = LOBBY_BARS.length * 16;
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
+  private noiseBuf: AudioBuffer | null = null;
   private muted = false;
   private lobbyMusicActive = false;
   private musicTimerId: number | null = null;
   private musicBus: GainNode | null = null;
   private musicFilter: BiquadFilterNode | null = null;
+  private masterComp: DynamicsCompressorNode | AudioDestinationNode | null = null;
   private nextStepTime = 0;
   private currentStep = 0;
 
@@ -155,23 +185,54 @@ class SoundEngine {
     return this.ctx;
   }
 
+  private ensureNoiseBuf(ctx: AudioContext): AudioBuffer {
+    if (!this.noiseBuf) {
+      this.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+    }
+    return this.noiseBuf;
+  }
+
+  private ensureMasterComp(ctx: AudioContext): AudioNode {
+    if (!this.masterComp) {
+      if (typeof ctx.createDynamicsCompressor === 'function') {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-14, ctx.currentTime);
+        comp.knee.setValueAtTime(16, ctx.currentTime);
+        comp.ratio.setValueAtTime(4.5, ctx.currentTime);
+        comp.attack.setValueAtTime(0.004, ctx.currentTime);
+        comp.release.setValueAtTime(0.14, ctx.currentTime);
+        comp.connect(ctx.destination);
+        this.masterComp = comp;
+      } else {
+        this.masterComp = ctx.destination;
+      }
+    }
+    return this.masterComp;
+  }
+
   private startMusicLoop(): void {
     if (this.muted || !this.lobbyMusicActive || typeof window === 'undefined') return;
     if (this.musicTimerId !== null) return;
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
 
+    const out = this.ensureMasterComp(ctx);
+
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(3400, ctx.currentTime);
+    filter.frequency.setValueAtTime(3200, ctx.currentTime);
     filter.Q.setValueAtTime(0.6, ctx.currentTime);
 
     const bus = ctx.createGain();
     bus.gain.setValueAtTime(0.0001, ctx.currentTime);
-    bus.gain.exponentialRampToValueAtTime(0.55, ctx.currentTime + 0.35);
+    bus.gain.exponentialRampToValueAtTime(0.52, ctx.currentTime + 0.35);
 
     bus.connect(filter);
-    filter.connect(ctx.destination);
+    filter.connect(out);
 
     this.musicBus = bus;
     this.musicFilter = filter;
@@ -241,37 +302,51 @@ class SoundEngine {
     step: number,
     time: number
   ): void {
-    const barIndex = Math.floor(step / 8);
-    const beatStep = step % 8;
-    const harmony = BAR_HARMONIES[barIndex];
+    const bar = LOBBY_BARS[Math.floor(step / 16)];
+    const s = step % 16;
+    const t = time + (s % 2 === 1 ? STEP_SEC * SWING : 0);
 
-    // 1. Marimba-style toy lead melody
-    const leadMidi = MELODY_STEPS[step];
-    if (leadMidi !== null) {
-      this.triggerMarimbaNote(ctx, bus, midiToFreq(leadMidi), time, 0.21, 0.14);
+    // 1. Expressive warm whistle/flute melody
+    const leadItem = bar.melody[s];
+    if (leadItem !== null) {
+      const midi = Array.isArray(leadItem) ? leadItem[0] : leadItem;
+      const lenSteps = Array.isArray(leadItem) ? leadItem[1] : 1;
+      const dur = Math.max(STEP_SEC * 0.8, STEP_SEC * lenSteps * 0.92);
+      this.triggerWarmLead(ctx, bus, midiToFreq(midi), t, dur, 0.095);
     }
 
-    // 2. Bouncy root-octave-fifth bassline on quarter beats (steps 0, 2, 4, 6)
-    if (beatStep % 2 === 0) {
-      const bassMidi = harmony.bass[beatStep / 2];
-      this.triggerBassNote(ctx, bus, midiToFreq(bassMidi), time, 0.24, 0.16);
-    } else {
-      // 3. Soft off-beat sparkle chord arpeggio (steps 1, 3, 5, 7)
-      const arpMidi = harmony.arp[(beatStep - 1) / 2];
-      this.triggerSparkleNote(ctx, bus, midiToFreq(arpMidi), time, 0.15, 0.045);
+    // 2. Round upright/synth bass
+    const bassMidi = bar.bass[s];
+    if (bassMidi !== null) {
+      this.triggerRoundBass(ctx, bus, midiToFreq(bassMidi), t, STEP_SEC * 2.1, 0.145);
     }
 
-    // 4. Subtle light percussion pocket
-    if (beatStep === 0 || beatStep === 4) {
-      this.triggerSoftKick(ctx, bus, time, 0.09);
-    } else if (beatStep === 2 || beatStep === 6) {
-      this.triggerWoodTap(ctx, bus, time, 0.036);
-    } else {
-      this.triggerShakerTick(ctx, bus, time, 0.012);
+    // 3. Warm FM electric-piano chords
+    const chord = bar.chords[s];
+    if (chord) {
+      const perNote = 0.075 / Math.sqrt(chord.length);
+      for (let i = 0; i < chord.length; i++) {
+        this.triggerRhodesNote(ctx, bus, midiToFreq(chord[i]), t, STEP_SEC * 5.2, perNote);
+      }
+    }
+
+    // 4. Brushed lounge percussion
+    const drum = bar.drums[s];
+    if (drum === 'K') {
+      this.triggerSoftKick(ctx, bus, t, 0.16);
+    } else if (drum === 'S') {
+      this.triggerNoiseDrum(ctx, bus, t, 0.095, 'bandpass', 1650, 0.055);
+      this.triggerWoodTap(ctx, bus, t, 0.032);
+    } else if (drum === 'r') {
+      this.triggerWoodTap(ctx, bus, t, 0.026);
+    } else if (drum === 'h') {
+      this.triggerNoiseDrum(ctx, bus, t, 0.028, 'highpass', 7200, 0.024);
+    } else if (drum === 'o') {
+      this.triggerNoiseDrum(ctx, bus, t, 0.13, 'highpass', 5800, 0.03);
     }
   }
 
-  private triggerMarimbaNote(
+  private triggerWarmLead(
     ctx: AudioContext,
     bus: GainNode,
     freq: number,
@@ -280,79 +355,94 @@ class SoundEngine {
     peakGain: number
   ): void {
     const osc = ctx.createOscillator();
-    const overtone = ctx.createOscillator();
+    const softOsc = ctx.createOscillator();
+    const softGain = ctx.createGain();
     const gain = ctx.createGain();
-    const overtoneGain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq * 0.985, time);
+    osc.frequency.exponentialRampToValueAtTime(freq, time + 0.024);
+
+    softOsc.type = 'triangle';
+    softOsc.frequency.setValueAtTime(freq, time);
+    softGain.gain.setValueAtTime(0.22, time);
+
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(peakGain, time + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0006, time + duration);
+
+    osc.connect(gain);
+    softOsc.connect(softGain);
+    softGain.connect(gain);
+    gain.connect(bus);
+
+    osc.start(time);
+    softOsc.start(time);
+    osc.stop(time + duration + 0.02);
+    softOsc.stop(time + duration + 0.02);
+  }
+
+  private triggerRhodesNote(
+    ctx: AudioContext,
+    bus: GainNode,
+    freq: number,
+    time: number,
+    duration: number,
+    peakGain: number
+  ): void {
+    const car = ctx.createOscillator();
+    const mod = ctx.createOscillator();
+    const modGain = ctx.createGain();
+    const gain = ctx.createGain();
+
+    car.type = 'sine';
+    car.frequency.setValueAtTime(freq, time);
+
+    mod.type = 'sine';
+    mod.frequency.setValueAtTime(freq * 2, time);
+    modGain.gain.setValueAtTime(freq * 0.55, time);
+    modGain.gain.exponentialRampToValueAtTime(1, time + 0.14);
+
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(peakGain, time + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0006, time + duration);
+
+    mod.connect(modGain);
+    modGain.connect(car.frequency);
+    car.connect(gain);
+    gain.connect(bus);
+
+    car.start(time);
+    mod.start(time);
+    car.stop(time + duration + 0.02);
+    mod.stop(time + duration + 0.02);
+  }
+
+  private triggerRoundBass(
+    ctx: AudioContext,
+    bus: GainNode,
+    freq: number,
+    time: number,
+    duration: number,
+    peakGain: number
+  ): void {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
 
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq, time);
 
-    overtone.type = 'sine';
-    overtone.frequency.setValueAtTime(freq * 2, time);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(620, time);
+    filter.frequency.exponentialRampToValueAtTime(220, time + duration);
 
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.linearRampToValueAtTime(peakGain, time + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0008, time + duration);
 
-    overtoneGain.gain.setValueAtTime(0.0001, time);
-    overtoneGain.gain.linearRampToValueAtTime(peakGain * 0.28, time + 0.005);
-    overtoneGain.gain.exponentialRampToValueAtTime(0.0005, time + duration * 0.45);
-
-    osc.connect(gain);
-    overtone.connect(overtoneGain);
-    overtoneGain.connect(gain);
-    gain.connect(bus);
-
-    osc.start(time);
-    overtone.start(time);
-    osc.stop(time + duration + 0.02);
-    overtone.stop(time + duration + 0.02);
-  }
-
-  private triggerBassNote(
-    ctx: AudioContext,
-    bus: GainNode,
-    freq: number,
-    time: number,
-    duration: number,
-    peakGain: number
-  ): void {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, time);
-
-    gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(peakGain, time + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
-
-    osc.connect(gain);
-    gain.connect(bus);
-
-    osc.start(time);
-    osc.stop(time + duration + 0.02);
-  }
-
-  private triggerSparkleNote(
-    ctx: AudioContext,
-    bus: GainNode,
-    freq: number,
-    time: number,
-    duration: number,
-    peakGain: number
-  ): void {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, time);
-
-    gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(peakGain, time + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0005, time + duration);
-
-    osc.connect(gain);
+    osc.connect(filter);
+    filter.connect(gain);
     gain.connect(bus);
 
     osc.start(time);
@@ -368,17 +458,17 @@ class SoundEngine {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(118, time);
-    osc.frequency.exponentialRampToValueAtTime(46, time + 0.085);
+    osc.frequency.setValueAtTime(128, time);
+    osc.frequency.exponentialRampToValueAtTime(44, time + 0.1);
 
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.linearRampToValueAtTime(peakGain, time + 0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0008, time + 0.095);
+    gain.gain.exponentialRampToValueAtTime(0.0008, time + 0.11);
 
     osc.connect(gain);
     gain.connect(bus);
     osc.start(time);
-    osc.stop(time + 0.11);
+    osc.stop(time + 0.12);
   }
 
   private triggerWoodTap(
@@ -390,38 +480,46 @@ class SoundEngine {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(880, time);
-    osc.frequency.exponentialRampToValueAtTime(620, time + 0.032);
+    osc.frequency.setValueAtTime(980, time);
+    osc.frequency.exponentialRampToValueAtTime(720, time + 0.024);
 
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.linearRampToValueAtTime(peakGain, time + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0005, time + 0.038);
+    gain.gain.exponentialRampToValueAtTime(0.0005, time + 0.028);
 
     osc.connect(gain);
     gain.connect(bus);
     osc.start(time);
-    osc.stop(time + 0.045);
+    osc.stop(time + 0.036);
   }
 
-  private triggerShakerTick(
+  private triggerNoiseDrum(
     ctx: AudioContext,
     bus: GainNode,
     time: number,
+    duration: number,
+    filterType: BiquadFilterType,
+    freq: number,
     peakGain: number
   ): void {
-    const osc = ctx.createOscillator();
+    const src = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(3200, time);
+
+    src.buffer = this.ensureNoiseBuf(ctx);
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(freq, time);
+    filter.Q.setValueAtTime(0.8, time);
 
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.linearRampToValueAtTime(peakGain, time + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0003, time + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0003, time + duration);
 
-    osc.connect(gain);
+    src.connect(filter);
+    filter.connect(gain);
     gain.connect(bus);
-    osc.start(time);
-    osc.stop(time + 0.024);
+    src.start(time);
+    src.stop(time + duration + 0.02);
   }
 
   public playPop(pitchMultiplier = 1): void {
@@ -436,7 +534,7 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.16, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.ensureMasterComp(ctx));
     osc.start(now);
     osc.stop(now + 0.11);
   }
@@ -444,6 +542,7 @@ class SoundEngine {
   public playStart(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
+    const out = this.ensureMasterComp(ctx);
     const notes = [523.25, 659.25, 783.99];
     notes.forEach((freq, i) => {
       const now = ctx.currentTime + i * 0.07;
@@ -454,7 +553,7 @@ class SoundEngine {
       gain.gain.setValueAtTime(0.14, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now);
       osc.stop(now + 0.17);
     });
@@ -472,7 +571,7 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.18, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.ensureMasterComp(ctx));
     osc.start(now);
     osc.stop(now + 0.26);
   }
@@ -480,6 +579,7 @@ class SoundEngine {
   public playVictory(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
+    const out = this.ensureMasterComp(ctx);
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((freq, i) => {
       const now = ctx.currentTime + i * 0.09;
@@ -490,7 +590,7 @@ class SoundEngine {
       gain.gain.setValueAtTime(0.16, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(now);
       osc.stop(now + 0.25);
     });

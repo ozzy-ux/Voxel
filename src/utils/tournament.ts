@@ -1,7 +1,8 @@
-import type { CharacterSelection } from './characters';
+import { VOXEL_ANIMALS, type CharacterSelection } from './characters';
 import type { PartyGame, PlayerCount, TournamentGameCount } from './games';
 
 export type HubParticipantId = 'p1' | 'p2' | 'bot1' | 'bot2';
+export type ParticipantRoleTag = 'YOU' | 'P1' | 'P2' | 'BOT';
 
 export interface TournamentParticipantAnimals {
   p1: number;
@@ -13,6 +14,8 @@ export interface TournamentParticipantAnimals {
 export interface RankedParticipant {
   hubId: string;
   label: string;
+  roleTag: ParticipantRoleTag;
+  animalIndex: number;
   rank: number;
   points: number;
   isHuman: boolean;
@@ -50,6 +53,7 @@ export interface TournamentSeriesState {
 export interface TournamentStandingEntry {
   hubId: HubParticipantId;
   label: string;
+  roleTag: ParticipantRoleTag;
   isHuman: boolean;
   animalIndex: number;
   prevPoints: number;
@@ -63,18 +67,50 @@ export interface TournamentStandingEntry {
 
 const PARTICIPANT_ORDER: readonly HubParticipantId[] = ['p1', 'p2', 'bot1', 'bot2'];
 const PLACEMENT_POINTS = [3, 2, 1, 0];
+const DEFAULT_PARTICIPANT_ANIMALS: TournamentParticipantAnimals = {
+  p1: 0,
+  p2: 1,
+  bot1: 2,
+  bot2: 3,
+};
 
 export function getPlacementPoints(zeroBasedRank: number): number {
   if (zeroBasedRank < 0 || zeroBasedRank >= PLACEMENT_POINTS.length) return 0;
   return PLACEMENT_POINTS[zeroBasedRank];
 }
 
-export function formatHubParticipantLabel(hubId: string, playerCount: PlayerCount): string {
-  if (hubId === 'p1') return playerCount === 1 ? 'You (P1)' : 'Player 1';
-  if (hubId === 'p2') return playerCount === 2 ? 'Player 2' : 'Bot 1';
-  if (hubId === 'bot1') return playerCount === 2 ? 'Bot 1' : 'Bot 2';
-  if (hubId === 'bot2') return playerCount === 2 ? 'Bot 2' : 'Bot 3';
-  return hubId.toUpperCase();
+export function getParticipantRoleTag(
+  hubId: string,
+  playerCount: PlayerCount
+): ParticipantRoleTag {
+  if (hubId === 'p1') return playerCount === 1 ? 'YOU' : 'P1';
+  if (hubId === 'p2' && playerCount === 2) return 'P2';
+  return 'BOT';
+}
+
+export function getParticipantAnimalIndex(
+  hubId: string,
+  participantAnimals?: TournamentParticipantAnimals
+): number {
+  const animals = participantAnimals ?? DEFAULT_PARTICIPANT_ANIMALS;
+  const fallbackIdx = PARTICIPANT_ORDER.indexOf(hubId as HubParticipantId);
+  const raw =
+    hubId in animals
+      ? animals[hubId as HubParticipantId]
+      : fallbackIdx >= 0
+        ? fallbackIdx
+        : 0;
+  const total = VOXEL_ANIMALS.length;
+  return ((Math.floor(raw) % total) + total) % total;
+}
+
+export function formatHubParticipantLabel(
+  hubId: string,
+  _playerCount: PlayerCount,
+  participantAnimals?: TournamentParticipantAnimals
+): string {
+  const animalIdx = getParticipantAnimalIndex(hubId, participantAnimals);
+  return VOXEL_ANIMALS[animalIdx]?.name ?? hubId.toUpperCase();
 }
 
 export function normalizeRanks(rawRanks: readonly string[]): string[] {
@@ -95,15 +131,19 @@ export function normalizeRanks(rawRanks: readonly string[]): string[] {
 
 export function resolveMatchOutcome(
   playerCount: PlayerCount,
-  rawRanks: readonly string[]
+  rawRanks: readonly string[],
+  participantAnimals?: TournamentParticipantAnimals
 ): MatchOutcome {
   const ranks = normalizeRanks(rawRanks);
 
   const standings: RankedParticipant[] = ranks.map((hubId, index) => {
     const isHuman = hubId === 'p1' || (playerCount === 2 && hubId === 'p2');
+    const animalIndex = getParticipantAnimalIndex(hubId, participantAnimals);
     return {
       hubId,
-      label: formatHubParticipantLabel(hubId, playerCount),
+      label: formatHubParticipantLabel(hubId, playerCount, participantAnimals),
+      roleTag: getParticipantRoleTag(hubId, playerCount),
+      animalIndex,
       rank: index + 1,
       points: getPlacementPoints(index),
       isHuman,
@@ -131,7 +171,7 @@ export function resolveMatchOutcome(
     p2Rank: playerCount === 2 ? (p2Idx >= 0 ? p2Idx + 1 : 4) : null,
     p1Points,
     p2Points,
-    winnerLabel: standings[0]?.label ?? 'Player 1',
+    winnerLabel: standings[0]?.label ?? VOXEL_ANIMALS[0].name,
     headToHeadWinner,
   };
 }
@@ -203,7 +243,11 @@ export function recordTournamentMatchResult(
   const gameId = series.selectedGameIds[series.currentIndex];
   if (!gameId) return series;
 
-  const outcome = resolveMatchOutcome(series.playerCount, rawRanks);
+  const outcome = resolveMatchOutcome(
+    series.playerCount,
+    rawRanks,
+    series.participantAnimals
+  );
   let p1Wins = series.p1Wins;
   let p2Wins = series.p2Wins;
 
@@ -294,7 +338,8 @@ export function computeTournamentStandings(
     const isHuman = id === 'p1' || (series.playerCount === 2 && id === 'p2');
     return {
       hubId: id,
-      label: formatHubParticipantLabel(id, series.playerCount),
+      label: formatHubParticipantLabel(id, series.playerCount, animals),
+      roleTag: getParticipantRoleTag(id, series.playerCount),
       isHuman,
       animalIndex: animals[id],
       prevPoints: rec.prevPoints,

@@ -11,6 +11,50 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'crazygames-sdk-html',
+        transformIndexHtml(html: string): string {
+          if (process.env.VITE_PLATFORM !== 'crazygames') {
+            return html;
+          }
+          const sdkSnippet = [
+            '    <script id="crazygames-sdk-v3" src="https://sdk.crazygames.com/crazygames-sdk-v3.js" async></script>',
+            '    <script>',
+            '      window.voxelPartyCrazyGames = new Promise(function (resolve) {',
+            '        var settled = false;',
+            '        var timer = setTimeout(function () { finish(false); }, 4000);',
+            '        function finish(available) {',
+            '          if (settled) return;',
+            '          settled = true;',
+            '          clearTimeout(timer);',
+            '          resolve({ available: Boolean(available) });',
+            '        }',
+            '        function initSdk() {',
+            '          var sdk = window.CrazyGames && window.CrazyGames.SDK;',
+            '          if (!sdk || typeof sdk.init !== "function") { finish(false); return; }',
+            '          Promise.resolve(sdk.init()).then(function () {',
+            '            try {',
+            '              if (sdk.game && typeof sdk.game.loadingStart === "function") {',
+            '                sdk.game.loadingStart();',
+            '              }',
+            '            } catch (_) {}',
+            '            finish(true);',
+            '          }).catch(function () { finish(false); });',
+            '        }',
+            '        if (window.CrazyGames && window.CrazyGames.SDK) { initSdk(); return; }',
+            '        var el = document.getElementById("crazygames-sdk-v3");',
+            '        if (!el) { finish(false); return; }',
+            '        el.addEventListener("load", initSdk, { once: true });',
+            '        el.addEventListener("error", function () { finish(false); }, { once: true });',
+            '      });',
+            '    </script>',
+          ].join('\n');
+          return html.replace(
+            /<!--\s*CRAZYGAMES_SDK\s*-->[\s\S]*?<!--\s*\/CRAZYGAMES_SDK\s*-->/,
+            sdkSnippet
+          );
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

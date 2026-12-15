@@ -33,7 +33,7 @@
 <div id="go" hidden><i id="knob"></i></div>
 <button id="fs" type="button" aria-label="Fullscreen" hidden>&#x26F6;</button>
 <button id="mu" type="button" aria-label="Sound">&#x1F50A;</button>
-<div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="19" y="6" width="26" height="52" rx="5"/><path d="M29 51h6"/></svg><b>Rotate your phone</b><span>گوشی را به حالت افقی (لَندسکیپ) بچرخانید</span></div>
+<div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="19" y="6" width="26" height="52" rx="5"/><path d="M29 51h6"/></svg><b>Rotate your phone</b><span>Turn your phone sideways to play in landscape mode</span></div>
 <script src="../vendor/three.min.js"></script>
 <script src="../voxel-shared.js"></script>
 <script>
@@ -447,13 +447,58 @@ function syncRopes(dt){
 }
 
 /* ---------- Pooled Instanced Collectibles, Shadows, Particles, Lasers & Stun Stars ---------- */
-const gemGeo=merged([[1.4,1.4,1.4,0,1.5,0,0x38BDF8],[1.9,.9,1.9,0,1.5,0,0x7DD3FC],[.9,2.2,.9,0,1.5,0,0xBAE6FD]]);
-const rubyGeo=merged([[1.5,1.5,1.5,0,1.5,0,0xF43F5E],[2,.9,2,0,1.5,0,0xFB7185],[.9,2.3,.9,0,1.5,0,0xFFE4E6]]);
+function buildDiamondGeo(R,yBot,yG0,yG1,yTop,cols){
+  const P=[],N=[],C=[],I=[],sides=8,rt=R*0.62;
+  const e1=new THREE.Vector3(),e2=new THREE.Vector3(),nm=new THREE.Vector3();
+  const tri=(a,b,c,hex)=>{
+    const o=P.length/3;
+    e1.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+    e2.set(c[0]-a[0],c[1]-a[1],c[2]-a[2]);
+    nm.crossVectors(e1,e2).normalize();
+    COL.setHex(hex);
+    [a,b,c].forEach(p=>{
+      P.push(p[0],p[1],p[2]);
+      N.push(nm.x,nm.y,nm.z);
+      C.push(COL.r,COL.g,COL.b);
+    });
+    I.push(o,o+1,o+2);
+  };
+  for(let i=0;i<sides;i++){
+    const a0=(i/sides)*Math.PI*2, a1=((i+1)/sides)*Math.PI*2;
+    const s0=Math.sin(a0),c0=Math.cos(a0),s1=Math.sin(a1),c1=Math.cos(a1);
+    const t0=[rt*s0,yTop,rt*c0], t1=[rt*s1,yTop,rt*c1];
+    const gT0=[R*s0,yG1,R*c0], gT1=[R*s1,yG1,R*c1];
+    const gB0=[R*s0,yG0,R*c0], gB1=[R*s1,yG0,R*c1];
+    const tip=[0,yBot,0], topC=[0,yTop,0];
+    const crCol=cols.crown[i&1], pavCol=cols.pavilion[i&1];
+    tri(topC,t0,t1,cols.table);
+    tri(t0,gT0,gT1,crCol);
+    tri(t0,gT1,t1,crCol);
+    tri(gT0,gB0,gB1,cols.girdle);
+    tri(gT0,gB1,gT1,cols.girdle);
+    tri(gB0,tip,gB1,pavCol);
+  }
+  return buildGeo(THREE,P,N,C,I);
+}
+const gemGeo=buildDiamondGeo(1.32,0.25,1.82,2.0,2.52,{
+  table:0xE0F2FE,
+  crown:[0x7DD3FC,0x38BDF8],
+  girdle:0xBAE6FD,
+  pavilion:[0x0EA5E9,0x0284C7]
+});
+const rubyGeo=buildDiamondGeo(1.38,0.22,1.84,2.04,2.58,{
+  table:0xFFE4E6,
+  crown:[0xFB7185,0xF43F5E],
+  girdle:0xFDA4AF,
+  pavilion:[0xE11D48,0xBE123C]
+});
 const crownGeo=merged([[2.6,.9,2.6,0,1.2,0,0xFACC15],[.7,1.4,.7,-1,2.2,-1,0xFACC15],[.7,1.4,.7,1,2.2,-1,0xFACC15],[.7,1.4,.7,-1,2.2,1,0xFACC15],[.7,1.4,.7,1,2.2,1,0xFACC15],[1,1,1,0,1.8,0,0xEF4444]]);
+const gemMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:120,specular:0xFFFFFF,emissive:0x0A2A4A,emissiveIntensity:0.35});
+const rubyMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:120,specular:0xFFFFFF,emissive:0x3D0819,emissiveIntensity:0.35});
 
 const gemPools=[
-  new THREE.InstancedMesh(gemGeo,VM,24),
-  new THREE.InstancedMesh(rubyGeo,VM,24),
+  new THREE.InstancedMesh(gemGeo,gemMat,24),
+  new THREE.InstancedMesh(rubyGeo,rubyMat,24),
   new THREE.InstancedMesh(crownGeo,VM,8)
 ];
 gemPools.forEach(p=>{p.frustumCulled=false;p.count=0;scene.add(p);});

@@ -65,9 +65,37 @@
   .p-pts.bump {
     transform: scale(1.26);
   }
+  .p-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1.5px solid #07193D;
+    background: rgba(7, 25, 61, 0.78);
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .p-role {
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    background: rgba(255, 255, 255, 0.14);
+    color: #BFDBFE;
+  }
+  .p-role.is-p1 { background: #FFD426; color: #241100; }
+  .p-role.is-p2 { background: #4ADE80; color: #052E16; }
   @media (max-height: 520px) {
     #match-pill { top: calc(env(safe-area-inset-top, 0px) + 8px); font-size: 12px; padding: 4px 12px; }
     .p-pts { font-size: clamp(28px, 5vw, 40px); -webkit-text-stroke: 2.5px #07193D; }
+    .p-name { font-size: 10px; padding: 1px 5px; }
   }
 </style>
 <script src="bridge.js"></script>
@@ -484,7 +512,17 @@ function updateMatchPill(cfg) {
   matchPillEl.hidden = false;
   if (cfg.isFinal) {
     matchPillEl.className = 'final';
-    matchPillEl.textContent = 'Final Standings';
+    const top = Array.isArray(cfg.standings) ? cfg.standings[0] : null;
+    const winText = top
+      ? top.roleTag === 'YOU'
+        ? 'You Win!'
+        : top.roleTag === 'P1'
+          ? 'Player 1 Wins!'
+          : top.roleTag === 'P2'
+            ? 'Player 2 Wins!'
+            : `${top.label || 'Champion'} Wins!`
+      : '';
+    matchPillEl.textContent = winText ? `Final Standings · ${winText}` : 'Final Standings';
   } else {
     matchPillEl.className = '';
     const m = cfg.matchNumber || 1;
@@ -563,11 +601,15 @@ function buildPodiumScene(cfg) {
     ped.grp.position.set(slot.x, 0, slot.z);
     const initialTopY = setPedestalHeight(ped, reduce ? endH : startH);
 
-    // Number-only score anchored cleanly above each character (no labels underneath)
+    // Score + character name & role tag anchored cleanly above each character
     const tag = document.createElement('div');
     tag.className = 'p-tag' + (reduce && entry.totalRank === 1 ? ' is-leader' : '');
     const shownPts = reduce ? entry.totalPoints : entry.prevPoints;
-    tag.innerHTML = `<span class="p-pts">${shownPts}</span>`;
+    const roleTag = entry.roleTag || (entry.isHuman ? 'YOU' : 'BOT');
+    const roleCls = roleTag === 'YOU' || roleTag === 'P1' ? ' is-p1' : roleTag === 'P2' ? ' is-p2' : '';
+    const charName = entry.label || animal.name;
+    tag.innerHTML = `<span class="p-pts">${shownPts}</span><span class="p-name"><span></span><span class="p-role${roleCls}">${roleTag}</span></span>`;
+    tag.querySelector('.p-name span').textContent = charName;
     if (!reduce) tag.style.opacity = '0';
     tagsEl.appendChild(tag);
 
