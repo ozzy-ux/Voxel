@@ -17,6 +17,7 @@ import {
   type PlayerCount,
 } from '../utils/games';
 import type { LayoutTier } from '../utils/orientation';
+import { prefetchDocument } from '../utils/preloadAssets';
 import { soundEngine } from '../utils/sound';
 
 type QuickSetupStep = 'players' | 'game';
@@ -130,8 +131,8 @@ export function QuickGameSetupView({
               onClick={() => handleSelectPlayers(1)}
               className={[
                 'group flex flex-col items-center justify-center rounded-[26px] border-[4px] border-[#07193D] bg-gradient-to-b from-[#FFE14D] via-[#FFC917] to-[#F59E0B] text-[#241100] cursor-pointer',
-                'shadow-[inset_0_4px_0_rgba(255,255,255,0.65),0_8px_0_#07193D] transition-transform duration-150 hover:-translate-y-1 active:translate-y-[4px]',
-                'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
+                'shadow-[inset_0_4px_0_rgba(255,255,255,0.65),0_8px_0_#07193D] transition-[transform,filter,box-shadow] duration-150 hover:brightness-105 active:translate-y-[3px]',
+                'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-white',
                 isCompact ? 'py-6 px-4 gap-2.5' : 'py-10 px-6 gap-3.5',
               ].join(' ')}
             >
@@ -146,8 +147,8 @@ export function QuickGameSetupView({
               onClick={() => handleSelectPlayers(2)}
               className={[
                 'group flex flex-col items-center justify-center rounded-[26px] border-[4px] border-[#07193D] bg-gradient-to-b from-[#4ADE80] via-[#22C55E] to-[#159947] text-white cursor-pointer',
-                'shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_8px_0_#07193D] transition-transform duration-150 hover:-translate-y-1 active:translate-y-[4px]',
-                'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
+                'shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_8px_0_#07193D] transition-[transform,filter,box-shadow] duration-150 hover:brightness-105 active:translate-y-[3px]',
+                'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-white',
                 isCompact ? 'py-6 px-4 gap-2.5' : 'py-10 px-6 gap-3.5',
               ].join(' ')}
             >
@@ -195,12 +196,12 @@ export function QuickGameSetupView({
           </div>
 
           {/* 10-Game Poster Grid */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-1.5">
+          <div className="flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-3">
             <div
               data-testid="quick-game-grid"
               className={[
                 'grid grid-cols-5 auto-rows-max',
-                isCompact ? 'gap-2.5' : 'gap-3.5 sm:gap-5',
+                isCompact ? 'gap-3' : 'gap-4 sm:gap-5',
               ].join(' ')}
             >
               {PARTY_GAMES.map((game) => (
@@ -208,15 +209,18 @@ export function QuickGameSetupView({
                   key={game.id}
                   type="button"
                   data-testid={`game-card-${game.id}`}
+                  onMouseEnter={() => prefetchDocument(game.gameUrl)}
+                  onFocus={() => prefetchDocument(game.gameUrl)}
+                  onPointerDown={() => prefetchDocument(game.gameUrl)}
                   onClick={() => onStart(game, playerCount)}
                   style={{ backgroundColor: game.accentBg }}
                   className={[
-                    'group relative aspect-square w-full overflow-hidden text-left transition-transform duration-150 cursor-pointer',
-                    'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
-                    'hover:-translate-y-1 hover:ring-4 hover:ring-[#FFD426] active:translate-y-0.5',
+                    'group relative aspect-square w-full overflow-hidden text-left transition-[transform,filter,border-color,box-shadow] duration-150 cursor-pointer',
+                    'focus-visible:outline-none focus-visible:border-white',
+                    'hover:border-[#FFD426] hover:brightness-105 active:translate-y-[2px]',
                     isCompact
-                      ? 'rounded-2xl border-[2.5px] border-[#07193D] shadow-[0_3px_0_#07193D]'
-                      : 'rounded-[22px] border-[3.5px] border-[#07193D] shadow-[0_6px_0_#07193D]',
+                      ? 'rounded-2xl border-[3px] border-[#07193D] shadow-[0_3px_0_#07193D] hover:shadow-[inset_0_0_0_2px_#FFD426,0_3px_0_#07193D]'
+                      : 'rounded-[22px] border-[3.5px] border-[#07193D] shadow-[0_6px_0_#07193D] hover:shadow-[inset_0_0_0_2.5px_#FFD426,0_6px_0_#07193D]',
                   ].join(' ')}
                 >
                   <GameThumbnail

@@ -280,7 +280,28 @@
     return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
   }
 
+  const SW_GL_CACHE_KEY = 'voxel_party_sw_gl_v1';
+
+  function readCachedSoftwareGl() {
+    try {
+      const val = global.sessionStorage && global.sessionStorage.getItem(SW_GL_CACHE_KEY);
+      if (val === '1') return true;
+      if (val === '0') return false;
+    } catch (_) {}
+    return null;
+  }
+
+  function writeCachedSoftwareGl(isSw) {
+    try {
+      if (global.sessionStorage) {
+        global.sessionStorage.setItem(SW_GL_CACHE_KEY, isSw ? '1' : '0');
+      }
+    } catch (_) {}
+  }
+
   function detectSoftwareGl(fallbackOnMissing) {
+    const cached = readCachedSoftwareGl();
+    if (cached !== null) return cached;
     const gl = document.createElement('canvas').getContext('webgl2') ||
       document.createElement('canvas').getContext('webgl');
     if (!gl) return fallbackOnMissing !== undefined ? fallbackOnMissing : true;
@@ -288,7 +309,9 @@
     const gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
     const lose = gl.getExtension('WEBGL_lose_context');
     if (lose) lose.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    const isSw = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    writeCachedSoftwareGl(isSw);
+    return isSw;
   }
 
   function createAudio(opts) {

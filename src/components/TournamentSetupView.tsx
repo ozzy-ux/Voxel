@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,6 +20,7 @@ import {
   type TournamentGameCount,
 } from '../utils/games';
 import type { LayoutTier } from '../utils/orientation';
+import { prefetchDocument } from '../utils/preloadAssets';
 import { soundEngine } from '../utils/sound';
 
 type TournamentStep = 'setup' | 'lineup';
@@ -83,6 +84,13 @@ export function TournamentSetupView({
   };
 
   const isLineupReady = selectedGameIds.length === gameCount;
+
+  useEffect(() => {
+    for (const id of selectedGameIds) {
+      const game = PARTY_GAMES.find((g) => g.id === id);
+      if (game) prefetchDocument(game.gameUrl);
+    }
+  }, [selectedGameIds]);
 
   return (
     <main
@@ -153,12 +161,12 @@ export function TournamentSetupView({
                 setPlayerCount(1);
               }}
               className={[
-                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] border-[#07193D] cursor-pointer transition-transform duration-150',
-                'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
+                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] cursor-pointer transition-[transform,filter,box-shadow,border-color] duration-150 active:translate-y-[2px]',
+                'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-white',
                 isCompact ? 'py-3.5 px-4' : 'py-5 px-5',
                 playerCount === 1
-                  ? 'bg-gradient-to-b from-[#FFE14D] via-[#FFC917] to-[#F59E0B] text-[#241100] ring-4 ring-white shadow-[inset_0_4px_0_rgba(255,255,255,0.65),0_7px_0_#07193D] -translate-y-0.5'
-                  : 'bg-[#09359E] text-blue-100 opacity-80 hover:opacity-100 shadow-[0_4px_0_#07193D]',
+                  ? 'border-white bg-gradient-to-b from-[#FFE14D] via-[#FFC917] to-[#F59E0B] text-[#241100] shadow-[inset_0_4px_0_rgba(255,255,255,0.65),0_6px_0_#07193D]'
+                  : 'border-[#07193D] bg-[#09359E] text-blue-100 opacity-85 hover:opacity-100 shadow-[0_6px_0_#07193D]',
               ].join(' ')}
             >
               <User className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.75} aria-hidden="true" />
@@ -173,12 +181,12 @@ export function TournamentSetupView({
                 setPlayerCount(2);
               }}
               className={[
-                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] border-[#07193D] cursor-pointer transition-transform duration-150',
-                'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
+                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] cursor-pointer transition-[transform,filter,box-shadow,border-color] duration-150 active:translate-y-[2px]',
+                'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-white',
                 isCompact ? 'py-3.5 px-4' : 'py-5 px-5',
                 playerCount === 2
-                  ? 'bg-gradient-to-b from-[#4ADE80] via-[#22C55E] to-[#159947] text-white ring-4 ring-white shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_7px_0_#07193D] -translate-y-0.5'
-                  : 'bg-[#09359E] text-blue-100 opacity-80 hover:opacity-100 shadow-[0_4px_0_#07193D]',
+                  ? 'border-white bg-gradient-to-b from-[#4ADE80] via-[#22C55E] to-[#159947] text-white shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_6px_0_#07193D]'
+                  : 'border-[#07193D] bg-[#09359E] text-blue-100 opacity-85 hover:opacity-100 shadow-[0_6px_0_#07193D]',
               ].join(' ')}
             >
               <Users className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.75} aria-hidden="true" />
@@ -196,12 +204,12 @@ export function TournamentSetupView({
                 setGameCount(3);
               }}
               className={[
-                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] border-[#07193D] cursor-pointer transition-transform duration-150',
-                'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
+                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] cursor-pointer transition-[transform,filter,box-shadow,border-color] duration-150 active:translate-y-[2px]',
+                'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-white',
                 isCompact ? 'py-3.5 px-4' : 'py-5 px-5',
                 gameCount === 3
-                  ? 'bg-gradient-to-b from-[#38BDF8] via-[#0EA5E9] to-[#0284C7] text-white ring-4 ring-white shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_7px_0_#07193D] -translate-y-0.5'
-                  : 'bg-[#09359E] text-blue-100 opacity-80 hover:opacity-100 shadow-[0_4px_0_#07193D]',
+                  ? 'border-white bg-gradient-to-b from-[#38BDF8] via-[#0EA5E9] to-[#0284C7] text-white shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_6px_0_#07193D]'
+                  : 'border-[#07193D] bg-[#09359E] text-blue-100 opacity-85 hover:opacity-100 shadow-[0_6px_0_#07193D]',
               ].join(' ')}
             >
               <span className="font-display text-2xl sm:text-3xl font-bold text-[#FFD426] tabular-nums">
@@ -218,12 +226,12 @@ export function TournamentSetupView({
                 setGameCount(5);
               }}
               className={[
-                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] border-[#07193D] cursor-pointer transition-transform duration-150',
-                'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
+                'flex items-center justify-center gap-3 rounded-[24px] border-[4px] cursor-pointer transition-[transform,filter,box-shadow,border-color] duration-150 active:translate-y-[2px]',
+                'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-white',
                 isCompact ? 'py-3.5 px-4' : 'py-5 px-5',
                 gameCount === 5
-                  ? 'bg-gradient-to-b from-[#FF6B81] via-[#F43F5E] to-[#D91E41] text-white ring-4 ring-white shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_7px_0_#07193D] -translate-y-0.5'
-                  : 'bg-[#09359E] text-blue-100 opacity-80 hover:opacity-100 shadow-[0_4px_0_#07193D]',
+                  ? 'border-white bg-gradient-to-b from-[#FF6B81] via-[#F43F5E] to-[#D91E41] text-white shadow-[inset_0_4px_0_rgba(255,255,255,0.45),0_6px_0_#07193D]'
+                  : 'border-[#07193D] bg-[#09359E] text-blue-100 opacity-85 hover:opacity-100 shadow-[0_6px_0_#07193D]',
               ].join(' ')}
             >
               <span className="font-display text-2xl sm:text-3xl font-bold text-[#FFD426] tabular-nums">
@@ -293,11 +301,11 @@ export function TournamentSetupView({
           </div>
 
           {/* 10-Game Poster Grid */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-1.5">
+          <div className="flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-3">
             <div
               className={[
                 'grid grid-cols-5 auto-rows-max',
-                isCompact ? 'gap-2.5' : 'gap-3.5 sm:gap-5',
+                isCompact ? 'gap-3' : 'gap-4 sm:gap-5',
               ].join(' ')}
             >
               {PARTY_GAMES.map((game) => {
@@ -311,19 +319,22 @@ export function TournamentSetupView({
                     type="button"
                     aria-pressed={isSelected}
                     disabled={isLockedOut}
+                    onMouseEnter={() => prefetchDocument(game.gameUrl)}
+                    onFocus={() => prefetchDocument(game.gameUrl)}
+                    onPointerDown={() => prefetchDocument(game.gameUrl)}
                     onClick={() => handleToggleGame(game.id)}
                     style={{ backgroundColor: game.accentBg }}
                     className={[
-                      'group relative aspect-square w-full overflow-hidden text-left transition-[transform,filter,opacity] duration-150',
-                      'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white',
+                      'group relative aspect-square w-full overflow-hidden text-left transition-[transform,filter,opacity,border-color,box-shadow] duration-150',
+                      'focus-visible:outline-none focus-visible:border-white',
                       isCompact
-                        ? 'rounded-2xl border-[3px] border-[#07193D]'
-                        : 'rounded-[22px] border-[3.5px] border-[#07193D]',
+                        ? 'rounded-2xl border-[3px]'
+                        : 'rounded-[22px] border-[3.5px]',
                       isSelected
-                        ? 'ring-4 ring-[#FFD426] shadow-[0_7px_0_#07193D] -translate-y-1 cursor-pointer'
+                        ? 'border-[#FFD426] shadow-[inset_0_0_0_2.5px_#FFD426,0_6px_0_#07193D] active:translate-y-[2px] cursor-pointer'
                         : isLockedOut
-                          ? 'opacity-40 grayscale-[35%] shadow-[0_3px_0_#07193D] cursor-not-allowed'
-                          : 'hover:-translate-y-1 active:translate-y-0.5 shadow-[0_6px_0_#07193D] cursor-pointer',
+                          ? 'border-[#07193D] opacity-40 grayscale-[35%] shadow-[0_6px_0_#07193D] cursor-not-allowed'
+                          : 'border-[#07193D] hover:border-white/90 hover:brightness-105 active:translate-y-[2px] shadow-[0_6px_0_#07193D] cursor-pointer',
                     ].join(' ')}
                   >
                     <GameThumbnail

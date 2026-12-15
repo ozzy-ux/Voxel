@@ -158,6 +158,13 @@ export function assignPlayerCharacter(
   return { ...current, p2Animal: animalIndex };
 }
 
+export function swapPlayerCharacters(current: CharacterSelection): CharacterSelection {
+  return normalizeCharacterSelection({
+    p1Animal: current.p2Animal,
+    p2Animal: current.p1Animal,
+  });
+}
+
 export function loadCharacterSelection(): CharacterSelection {
   if (typeof window === 'undefined') return DEFAULT_CHARACTER_SELECTION;
   try {

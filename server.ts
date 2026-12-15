@@ -15,6 +15,31 @@ async function startServer() {
     next();
   });
 
+  app.use('/vendor', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    next();
+  });
+
+  app.use('/fonts', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    next();
+  });
+
+  app.use((req, res, next) => {
+    if (
+      req.path === '/voxel-shared.js' ||
+      req.path === '/bridge.js' ||
+      req.path === '/game-common.css' ||
+      req.path === '/warmup.html' ||
+      req.path === '/podium.html'
+    ) {
+      res.setHeader('Cache-Control', 'public, max-age=60');
+    } else if (req.path.startsWith('/games/') && req.path.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'public, max-age=15');
+    }
+    next();
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },

@@ -4,6 +4,7 @@ import {
   assignPlayerCharacter,
   DEFAULT_CHARACTER_SELECTION,
   normalizeCharacterSelection,
+  swapPlayerCharacters,
   VOXEL_ANIMALS,
 } from './characters';
 
@@ -29,6 +30,11 @@ test('assignPlayerCharacter updates free character and blocks duplicate characte
   // P2 can pick Bear (9)
   sel = assignPlayerCharacter(sel, 2, 9);
   assert.deepEqual(sel, { p1Animal: 4, p2Animal: 9 });
+});
+
+test('swapPlayerCharacters swaps P1 and P2 cleanly without duplicates', () => {
+  const swapped = swapPlayerCharacters({ p1Animal: 4, p2Animal: 9 });
+  assert.deepEqual(swapped, { p1Animal: 9, p2Animal: 4 });
 });
 
 test('normalizeCharacterSelection prevents invalid indices and duplicate players', () => {

@@ -20,8 +20,9 @@ import {
 } from '../platform/crazygames';
 import { publicUrl } from '../platform/publicUrl';
 import type { CharacterSelection } from '../utils/characters';
-import { matchControls, type PartyGame, type PlayerCount } from '../utils/games';
+import { matchControls, PARTY_GAMES, type PartyGame, type PlayerCount } from '../utils/games';
 import type { LayoutTier } from '../utils/orientation';
+import { prefetchDocument } from '../utils/preloadAssets';
 import { soundEngine } from '../utils/sound';
 import {
   computeTournamentStandings,
@@ -206,6 +207,16 @@ export function GameHostView({
     matchStartedRef.current = false;
     podiumInitSentRef.current = false;
   }, [game.id, runId]);
+
+  useEffect(() => {
+    if (!isLoaded || !tournamentSeries) return;
+    prefetchDocument(publicUrl('podium.html'));
+    const nextGameId = tournamentSeries.selectedGameIds[matchNumber];
+    if (nextGameId) {
+      const nextGame = PARTY_GAMES.find((g) => g.id === nextGameId);
+      if (nextGame) prefetchDocument(nextGame.gameUrl);
+    }
+  }, [isLoaded, tournamentSeries, matchNumber]);
 
   // Keep embedded game or podium mute state synced live
   useEffect(() => {

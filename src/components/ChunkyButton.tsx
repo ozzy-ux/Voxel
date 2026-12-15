@@ -44,7 +44,7 @@ export function ChunkyButton({
     : SIZE_CLASSES[size];
 
   const activeRing = active
-    ? 'ring-3 ring-[#FFD93D] ring-offset-2 ring-offset-[#043AC4]'
+    ? 'border-[#FFD93D] brightness-110'
     : '';
 
   return (
@@ -53,10 +53,10 @@ export function ChunkyButton({
       className={[
         'relative inline-flex items-center justify-center gap-2.5 font-display font-bold tracking-wide',
         'whitespace-nowrap shrink-0 cursor-pointer select-none',
-        'transition-[transform,filter,box-shadow] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)]',
-        'hover:-translate-y-0.5 hover:brightness-105 active:translate-y-[4px]',
-        'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#043AC4]',
-        'disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:translate-y-0',
+        'transition-[transform,filter,box-shadow,border-color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)]',
+        'hover:brightness-105 active:translate-y-[3px]',
+        'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-white',
+        'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0',
         VARIANT_CLASSES[variant],
         sizeStyles,
         activeRing,

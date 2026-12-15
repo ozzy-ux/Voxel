@@ -160,36 +160,165 @@ const isSoftwareGl=VS.detectSoftwareGl(true);
 let loop;
 const renderer=VS.createRenderer(THREE,{stage,isSoftwareGl,getScene:()=>scene,onContextLost:()=>loop&&loop.pause(),onContextRestored:()=>{last=performance.now();loop&&loop.resume();},onDispose:()=>{ctrl&&ctrl.destroy&&ctrl.destroy();removeEventListener('resize',layout);}});
 
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xA8DCF0);
+scene.fog=new THREE.Fog(0xA8DCF0,210,480);
 const camera=new THREE.PerspectiveCamera(36,1,1,1500),CAMDIR=new THREE.Vector3(0,.55,.835).normalize(),camTgt=new THREE.Vector3(),V=new THREE.Vector3();
 scene.add(new THREE.HemisphereLight(0xFFFFFF,0xC9B6A0,.9));
-const sun=new THREE.DirectionalLight(0xFFFFFF,.55);sun.position.set(-50,110,70);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xFFFFFF,.58);sun.position.set(-50,110,70);scene.add(sun);
+const rim=new THREE.DirectionalLight(0xFFE7F3,.34);rim.position.set(55,48,-75);scene.add(rim);
 
 function layout(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);D=Math.max(84,104/(.65*camera.aspect));}
 function scr(x,y,z){V.set(x,y,z).project(camera);return[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight];}
 function aim(){camTgt.set(0,0,2);camera.position.copy(camTgt).addScaledVector(CAMDIR,D);camera.lookAt(camTgt);camera.updateMatrixWorld();}
 
 /* ---------- static world (single merged mesh + ground) ---------- */
+const SKY_BALLOONS=[],SKY_CLOUDS=[];
 (function(){
   const W=[],bb=(w,h,d,x,y,z,c,sk=0)=>W.push([w,h,d,x,y,z,c,sk]);
-  const gr=new THREE.Mesh(new THREE.PlaneGeometry(700,700),new THREE.MeshLambertMaterial({color:0x7ED957}));
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshLambertMaterial({color:0x7ED957}));
   gr.rotation.x=-Math.PI/2;gr.position.y=-.5;scene.add(gr);
+
+  // Subtle mowed-lawn bands + warm garden gravel border around the stage
+  for(let ix=-4;ix<=4;ix+=2)bb(26,.04,220,ix*26,-.48,-20,0x73CE4E,8);
+  bb(ARX*2+12,.16,ARZ*2+12,0,-.42,0,0xE8D2A6,8);
+  bb(ARX*2+5,.65,ARZ*2+5,0,-.48,0,0x8A5A2E,8);
+
+  // Arena checkerboard tablecloth & striped frosting border
   const TCX=10,TCZ=6,TW=ARX*2/TCX,TD=ARZ*2/TCZ;
   for(let ix=0;ix<TCX;ix++)for(let iz=0;iz<TCZ;iz++)bb(TW,.4,TD,-ARX+TW*(ix+.5),-.2,-ARZ+TD*(iz+.5),(ix+iz)%2?0xEAD1AE:0x9ABBD8,8);
   for(let ix=0;ix<TCX;ix++){const tc=ix%2?0xD64B7A:0xF29BB5;[-1,1].forEach(s=>bb(TW,.5,1.5,-ARX+TW*(ix+.5),-.25,s*(ARZ+.75),tc,8));}
   for(let iz=0;iz<TCZ;iz++){const tc=iz%2?0xD64B7A:0xF29BB5;[-1,1].forEach(s=>bb(1.5,.5,TD,s*(ARX+.75),-.25,-ARZ+TD*(iz+.5),tc,8));}
-  for(let k=0;k<48;k++){const x=(R()-.5)*190,z=(R()-.5)*120;if(Math.abs(x)<ARX+4&&Math.abs(z)<ARZ+4)continue;bb(.9,.5,.9,x,.1,z,[0xFFFFFF,0xFFD23F,0xFF8FB8][k%3],8);}
-  for(let k=0;k<16;k++){const s=k%2?-1:1,x=k<9?(R()-.5)*170:s*(ARX+14+R()*40),z=k<9?-ARZ-14-R()*26:(R()-.5)*60;
-    bb(1.6,6,1.6,x,3,z,0x7A4A2E,8);bb(9,4,9,x,8,z,0x2A9A48);bb(7,4,7,x,11.5,z,0x35B955);bb(4.5,3,4.5,x,14.5,z,0x4CD36A);}
-  const cup=(x,z,fr)=>{bb(6.6,4.4,6.6,x,2.2,z,0xE8A33D,8);bb(7.6,2.2,7.6,x,5.5,z,0xC98B4A);bb(6.6,2.2,6.6,x,7.7,z,fr);bb(5,2.2,5,x,9.9,z,fr);bb(3.2,2.2,3.2,x,12,z,fr);bb(1.7,1.7,1.7,x,14,z,0xE0283C);};
+
+  // Garden wildflowers & stepping stones
+  for(let k=0;k<64;k++){
+    const x=(R()-.5)*210,z=(R()-.5)*145;
+    if(Math.abs(x)<ARX+7&&Math.abs(z)<ARZ+7)continue;
+    bb(.95,.55,.95,x,.05,z,[0xFFFFFF,0xFFD23F,0xFF8FB8,0xB79CFF][k%4],8);
+  }
+  for(let i=-4;i<=4;i++)bb(3.4,.12,2.4,i*11,-.4,ARZ+7.5,0xD7C8AE,8);
+
+  // Distant rolling voxel hills along the horizon
+  [[-120,-115,72,22,42,0x64C351],[-45,-125,84,28,46,0x58B847],[38,-122,78,25,44,0x66C752],[118,-112,76,20,40,0x58B847]].forEach(([x,z,w,h,d,c])=>{
+    bb(w,h,d,x,h/2-1,z,c,8);
+    bb(w*.62,h*.45,d*.62,x+w*.08,h+h*.22-1,z-2,0x74D460,8);
+  });
+
+  // Varied meadow & cherry-blossom trees
+  for(let k=0;k<22;k++){
+    const s=k%2?-1:1,x=k<12?(R()-.5)*195:s*(ARX+20+R()*48),z=k<12?-ARZ-24-R()*42:(R()-.5)*72;
+    if(Math.abs(x)<ARX+14&&Math.abs(z)<ARZ+12)continue;
+    const pk=k%4===0;
+    bb(1.6,6,1.6,x,2.6,z,0x7A4A2E,8);
+    bb(9,4,9,x,7.6,z,pk?0xFF8FB8:0x2A9A48);
+    bb(7,4,7,x,11.1,z,pk?0xFFB0CE:0x35B955);
+    bb(4.5,3,4.5,x,14.1,z,pk?0xFFD4E5:0x4CD36A);
+  }
+
+  // 4 Corner giant cupcakes
+  const cup=(x,z,fr)=>{bb(6.6,4.4,6.6,x,2,z,0xE8A33D,8);bb(7.6,2.2,7.6,x,5.3,z,0xC98B4A);bb(6.6,2.2,6.6,x,7.5,z,fr);bb(5,2.2,5,x,9.7,z,fr);bb(3.2,2.2,3.2,x,11.8,z,fr);bb(1.7,1.7,1.7,x,13.8,z,0xE0283C);};
   cup(-ARX-10,-ARZ+2,0xFF8FB8);cup(ARX+10,-ARZ+2,0x8EE0C8);cup(-ARX-10,ARZ-2,0xB79CFF);cup(ARX+10,ARZ-2,0xFFE27A);
+
+  // Centerpiece Giant Festival Cake Monument in background
+  (function(cx,cz){
+    bb(16,1.4,12,cx,.2,cz,0xF3E6D3,8);
+    bb(13,3.2,10,cx,2.5,cz,0xF9E0B8,8);
+    bb(13.6,.8,10.6,cx,4.3,cz,0xFF8FB8);
+    bb(9.4,2.8,7.4,cx,6.1,cz,0xF9E0B8);
+    bb(9.9,.7,7.9,cx,7.7,cz,0x8EE0C8);
+    bb(5.8,2.4,4.8,cx,9.2,cz,0xFFE27A);
+    [-1.6,0,1.6].forEach((ox,i)=>{
+      bb(.55,2.4,.55,cx+ox,11.6,cz,i===1?0x3E5BD6:0xFF6B8B,8);
+      bb(.75,.9,.75,cx+ox,13.2,cz,0xFFD93D);
+    });
+  })(0,-ARZ-16);
+
+  // Two candy-striped Bakery Booths flanking the back meadow
+  const booth=(bx,bz,stripeA,stripeB)=>{
+    bb(14,.8,9,bx,0,bz,0xD7B58C,8);
+    [[-6,-3.5],[6,-3.5],[-6,3.5],[6,3.5]].forEach(([ox,oz])=>bb(.9,9,.9,bx+ox,4.5,bz+oz,0x8A5A2E,8));
+    bb(12,2.8,2.4,bx,1.6,bz+3.2,0xB07A45,8);
+    bb(12.6,.5,2.8,bx,3.2,bz+3.2,0xFFF4E6);
+    bb(2.4,1.6,2.4,bx-3,4.2,bz+3.2,stripeA,8);
+    bb(2.2,1.4,2.2,bx+2.6,4.1,bz+3.2,0xFFE27A,8);
+    for(let i=0;i<6;i++)bb(2.5,1.6,10.4,bx-6.25+i*2.5,9.8,bz,i%2?stripeA:stripeB);
+    bb(15.6,.7,11,bx,10.9,bz,0xFFF8EE);
+  };
+  booth(-ARX-14,-ARZ-11,0xFF7096,0xFFF8EE);
+  booth(ARX+14,-ARZ-11,0x38BDF8,0xFFF8EE);
+
+  // Cozy side picnic benches
+  [-1,1].forEach(s=>{
+    const px=s*(ARX+13),pz=9;
+    bb(7,2.4,4.2,px,1,pz,0xB07A45,8);
+    bb(7.6,.6,4.8,px,2.4,pz,0xFFF4E6);
+    bb(2.4,.4,2.4,px-1.6,2.9,pz,0xFF8FB8,8);
+    bb(1.2,1.1,1.2,px+1.8,3.2,pz,0x38BDF8,8);
+    bb(7,.8,1.8,px,.2,pz+4.2,0x8A5A2E,8);
+    bb(7,.8,1.8,px,.2,pz-4.2,0x8A5A2E,8);
+  });
+
+  // White garden picket fence along back perimeter
+  for(let x=-ARX-24;x<=ARX+24;x+=5){
+    if(Math.abs(x)<10)continue;
+    bb(1.1,3.8,.7,x,1.6,-ARZ-24,0xFFFDF8,8);
+  }
+  bb(ARX+14,.6,.5,-(ARX+24)/2-5,2.4,-ARZ-24,0xF2E8D5);
+  bb(ARX+14,.6,.5,(ARX+24)/2+5,2.4,-ARZ-24,0xF2E8D5);
+
+  // Festive bunting banner + side pennants
   const FL=[0xFF6B3D,0xFFD23F,0x3E5BD6,0xE5578A,0x4CC94C];
-  [-1,1].forEach(s=>bb(.8,17,.8,s*(ARX+3),8.5,-ARZ-3,0x9A6B3E,8));
+  [-1,1].forEach(s=>bb(.8,17,.8,s*(ARX+3),8.2,-ARZ-3,0x9A6B3E,8));
   for(let i=0;i<=20;i++){const t=i/20;bb(2.5,2.7,.3,-ARX-3+t*(2*ARX+6),15.5-5*Math.sin(Math.PI*t),-ARZ-3,FL[i%5]);}
-  [-1,1].forEach(s=>{for(let k=0;k<5;k++){const x=s*(ARX-8)+(R()-.5)*8,z=-ARZ-7+(R()-.5)*4,h=11+R()*5,c=FL[k%5];bb(3.2,4,3.2,x,h,z,c);bb(.9,.9,.9,x,h-2.5,z,c);bb(.15,h-3,.15,x,(h-3)/2,z,0xFFFFFF,8);}});
-  bb(7,4,5,-ARX-9,2,ARZ+4,0xB07A45,8);bb(7.4,.8,5.4,-ARX-9,4.4,ARZ+4,0x8A5A2E);
+
+  // Register floating balloons (animated in instanced pool; static thin posts/strings grounded)
+  [-1,1].forEach(s=>{for(let k=0;k<5;k++){
+    const x=s*(ARX-8)+(R()-.5)*10,z=-ARZ-7+(R()-.5)*5,h=11+R()*5,c=FL[k%5];
+    bb(.16,h-3,.16,x,(h-3)/2,z,0xFFFFFF,8);
+    SKY_BALLOONS.push({x,y:h,z,c,ph:R()*6.28});
+  }});
+
+  // Register fluffy sky clouds
+  for(let i=0;i<7;i++){
+    SKY_CLOUDS.push({x:(R()-.5)*210,y:28+R()*16,z:-62-R()*45,s:1.4+R()*1.2,sp:(1.2+R()*1.4)*(i%2?1:-1)});
+  }
+
   scene.add(new THREE.Mesh(greedyBoxesGeo(W),VM));
 })();
+
+// Single InstancedMesh for all animated balloons + clouds (1 draw call)
+const skyBoxCount=SKY_BALLOONS.length*2+SKY_CLOUDS.length*3;
+const skyInst=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xFFFFFF}),skyBoxCount);
+skyInst.frustumCulled=false;
+{
+  let idx=0;
+  SKY_BALLOONS.forEach(b=>{
+    skyInst.setColorAt(idx++,COL.setHex(b.c));
+    skyInst.setColorAt(idx++,COL.setHex(b.c));
+  });
+  for(let i=0;i<SKY_CLOUDS.length*3;i++)skyInst.setColorAt(idx++,COL.setHex(0xFFFFFF));
+  if(skyInst.instanceColor)skyInst.instanceColor.needsUpdate=true;
+}
+scene.add(skyInst);
+function updateSkyProps(dt,t){
+  let idx=0;
+  for(let i=0;i<SKY_BALLOONS.length;i++){
+    const b=SKY_BALLOONS[i],bob=reduce?0:Math.sin(t*2.4+b.ph)*.65,sway=reduce?0:Math.cos(t*1.6+b.ph)*.35;
+    V3.set(b.x+sway,b.y+bob,b.z);Q.identity();S3.set(3.2,4,3.2);M4.compose(V3,Q,S3);skyInst.setMatrixAt(idx++,M4);
+    V3.set(b.x+sway,b.y-2.5+bob,b.z);S3.set(.9,.9,.9);M4.compose(V3,Q,S3);skyInst.setMatrixAt(idx++,M4);
+  }
+  for(let i=0;i<SKY_CLOUDS.length;i++){
+    const c=SKY_CLOUDS[i];
+    if(!reduce){c.x+=c.sp*dt;if(c.x>120)c.x=-120;if(c.x<-120)c.x=120;}
+    const s=c.s;
+    Q.identity();
+    V3.set(c.x,c.y,c.z);S3.set(9*s,2.6*s,4*s);M4.compose(V3,Q,S3);skyInst.setMatrixAt(idx++,M4);
+    V3.set(c.x+1.1*s,c.y+1.4*s,c.z);S3.set(5.4*s,3.2*s,3.4*s);M4.compose(V3,Q,S3);skyInst.setMatrixAt(idx++,M4);
+    V3.set(c.x-3.2*s,c.y+.6*s,c.z);S3.set(4*s,2*s,3*s);M4.compose(V3,Q,S3);skyInst.setMatrixAt(idx++,M4);
+  }
+  skyInst.instanceMatrix.needsUpdate=true;
+}
+updateSkyProps(0,0);
 
 /* ---------- shared instanced pools (cakes, shadows, particles, decals, stars) ---------- */
 function buildCakeGeo(c){
@@ -745,6 +874,7 @@ function tick(ms){
     }
   }
   fighters.forEach(f=>{if(f.crT>0){f.crT-=sd;if(f.crT<=0){f.got=0;f.cr.forEach(m=>m.visible=false);}}});
+  if(!reduce)updateSkyProps(dt,clock);
   aim();
   let shIdx=0,stIdx=0;
   for(let i=0;i<fighters.length;i++)[shIdx,stIdx]=pose(fighters[i],sd,clock,shIdx,stIdx);

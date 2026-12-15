@@ -82,9 +82,11 @@ const isSoftwareGl=VS.detectSoftwareGl(true);
 let loop;
 const renderer=VS.createRenderer(THREE,{stage,isSoftwareGl,getScene:()=>scene,onContextLost:()=>loop&&loop.pause(),onContextRestored:()=>{last=performance.now();loop&&loop.resume();},onDispose:()=>{ctrl&&ctrl.destroy&&ctrl.destroy();removeEventListener('resize',layout);}});
 
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9FD3E8);scene.fog=new THREE.Fog(0x9FD3E8,260,520);
+const reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9FD3E8);scene.fog=new THREE.Fog(0x9FD3E8,220,480);
 const camera=new THREE.PerspectiveCamera(36,1,1,1500),CAMDIR=new THREE.Vector3(0,.55,.835).normalize(),camTgt=new THREE.Vector3(),V=new THREE.Vector3();
-scene.add(new THREE.HemisphereLight(0xFFFFFF,0x9FC4D6,.88));const sun=new THREE.DirectionalLight(0xFFFFFF,.55);sun.position.set(-50,110,70);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xFFFFFF,0x9FC4D6,.88));const sun=new THREE.DirectionalLight(0xFFFFFF,.58);sun.position.set(-50,110,70);scene.add(sun);
+const rim=new THREE.DirectionalLight(0xFFF2CC,.34);rim.position.set(55,46,-70);scene.add(rim);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.MeshLambertMaterial({color:0x55AB3E}));ground.rotation.x=-Math.PI/2;ground.position.y=-10;scene.add(ground);
 
 function layout(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);D=Math.max(74,41/(.325*camera.aspect));}
@@ -121,15 +123,78 @@ function mergedFull(list){
 }
 const STONE=0xE6E0D2,STONE2=0xC9C1B0,STONE3=0xB8B09E,WOOD=0xA9743F,WOOD2=0x7A4F2A,BLK=0x2B2430,PINK=0xFFA9B8,HORN=0xF5E6B8;
 
-/* arena: checkered dirt pen floating over a meadow, trees and hay around it (1 draw call) */
+/* arena: checkered dirt pen floating over a farmstead meadow, red barn, silo, windmill, trees & hay (1 draw call) */
+const WINDMILL_POS={x:56,y:6,z:-44},SKY_CLOUDS=[];
 (function(){const L=[],T=8,ts=AR*2/T;
  for(let i=0;i<T;i++)for(let j=0;j<T;j++)L.push([ts,3,ts,-AR+ts*(i+.5),-1.5,-AR+ts*(j+.5),(i+j)%2?0xDDB97F:0xD2AB70]);
  L.push([AR*2+3,4,AR*2+3,0,-5,0,0x8A5A3B],[AR*2+3.4,.6,AR*2+3.4,0,-3.2,0,0x6FCF4B]);
- for(let k=0;k<30;k++){const a=R()*6.283,r=AR+14+R()*60,x=Math.cos(a)*r,z=Math.sin(a)*r,s=.9+R()*.8;
+ // Meadow grass strips, dirt farm path & pond
+ for(let ix=-4;ix<=4;ix+=2)L.push([24,.06,240,ix*24,-9.96,-20,0x4EA138]);
+ L.push([10,.12,48,-42,-9.92,-48,0xC6A26B],[54,.12,8,-18,-9.92,-38,0xC6A26B]);
+ L.push([18,.14,12,46,-9.91,-22,0x4DA6D6],[21,.2,15,46,-9.95,-22,0x9CA3AF]);
+ // Distant rolling green pasture hills
+ [[-130,-118,86,24,46,0x479634],[-42,-128,96,30,50,0x3E8A2D],[46,-122,88,26,46,0x479634],[132,-114,82,22,42,0x3E8A2D]].forEach(([hx,hz,hw,hh,hd,hc])=>{
+  L.push([hw,hh,hd,hx,-10+hh/2,hz,hc],[hw*.6,hh*.42,hd*.6,hx+hw*.08,-10+hh+hh*.2,hz-2,0x58B042]);
+ });
+ // Classic Red Barn + Grain Silo (back-left)
+ (function(bx0,bz0){
+  L.push([22,12,16,bx0,-4,bz0,0xC83E37],[23.6,2.2,17.4,bx0,3,bz0,0x4A2E20],[18,3,15,bx0,5.5,bz0,0x3E2519],[12,2.4,13,bx0,8,bz0,0x341E14]);
+  L.push([7,6.5,.6,bx0,-6.7,bz0+8.1,0x7A4F2A],[7.6,.6,.7,bx0,-3.3,bz0+8.1,0xFFF8EE],[.8,6.5,.7,bx0,-6.7,bz0+8.15,0xFFF8EE],[4,3,.6,bx0,0,bz0+8.1,0xFFF8EE]);
+  // Silo next to barn
+  L.push([8,18,8,bx0+16,-1,bz0-2,0xCBD5E1],[8.4,.8,8.4,bx0+16,2,bz0-2,0x94A3B8],[8.4,.8,8.4,bx0+16,6,bz0-2,0x94A3B8],[6.6,2.6,6.6,bx0+16,9.2,bz0-2,0x94A3B8],[3.6,1.6,3.6,bx0+16,11.2,bz0-2,0xCBD5E1]);
+ })(-58,-52);
+ // Windmill Tower (back-right; rotating blades are animated in instanced mesh)
+ (function(wx,wz){
+  L.push([8.6,6,8.6,wx,-7,wz,0x8E9BB0],[7.2,7,7.2,wx,-0.5,wz,0xD9B382],[5.8,6,5.8,wx,6,wz,0xC99E6B],[6.8,2.2,6.8,wx,9.8,wz,0x7A4F2A],[4.4,1.8,4.4,wx,11.6,wz,0x5C3A1E]);
+  L.push([1.8,1.8,2.2,wx,WINDMILL_POS.y,wz+3.4,0x4A2E20]);
+ })(WINDMILL_POS.x,WINDMILL_POS.z);
+ // Outer pasture wooden rail fence along back meadow
+ for(let x=-84;x<=84;x+=10){
+  if(x>-66&&x<-28)continue;
+  L.push([.9,3.4,.9,x,-8.3,-36,WOOD2]);
+ }
+ L.push([46,.5,.4,-65,-7.6,-36,WOOD],[106,.5,.4,26,-7.6,-36,WOOD]);
+ // Wildflowers & meadow trees
+ for(let k=0;k<48;k++){const a=R()*6.283,r=AR+12+R()*75,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  L.push([.9,.5,.9,x,-9.7,z,[0xFFFFFF,0xFFD23F,0xFF8FB8][k%3]]);}
+ for(let k=0;k<30;k++){const a=R()*6.283,r=AR+16+R()*62,x=Math.cos(a)*r,z=Math.sin(a)*r,s=.9+R()*.8;
+  if(Math.hypot(x+58,z+52)<18||Math.hypot(x-56,z+44)<14)continue;
   L.push([1.6*s,5*s,1.6*s,x,-10+2.5*s,z,0x6B4226]);const pk=k%7===0;[[8,pk?0xFF8FB8:0x2A9A48],[6,pk?0xFFA9C8:0x35B955],[3.6,pk?0xFFC7DC:0x4CD36A]].forEach(([w,c],q)=>L.push([w*s,3*s,w*s,x,-10+(6.2+q*2.4)*s,z,c]));}
- for(let k=0;k<14;k++){const a=R()*6.283,r=AR+8+R()*30,x=Math.cos(a)*r,z=Math.sin(a)*r;L.push([4,3,3,x,-8.5,z,0xE8C75A],[4.1,.4,3.1,x,-8.5,z,0xC9A23B]);}
- for(let k=0;k<12;k++){const a=R()*6.283,r=AR+10+R()*42,x=Math.cos(a)*r,z=Math.sin(a)*r;L.push([3.6,2.2,3.2,x,-9,z,0x8E9BB0],[2.2,1.6,2.0,x+1,-8.2,z-.4,0xA8B5C9]);}
+ for(let k=0;k<14;k++){const a=R()*6.283,r=AR+10+R()*32,x=Math.cos(a)*r,z=Math.sin(a)*r;L.push([4,3,3,x,-8.5,z,0xE8C75A],[4.1,.4,3.1,x,-8.5,z,0xC9A23B]);}
+ for(let k=0;k<12;k++){const a=R()*6.283,r=AR+12+R()*44,x=Math.cos(a)*r,z=Math.sin(a)*r;L.push([3.6,2.2,3.2,x,-9,z,0x8E9BB0],[2.2,1.6,2.0,x+1,-8.2,z-.4,0xA8B5C9]);}
+ for(let i=0;i<6;i++)SKY_CLOUDS.push({x:(R()-.5)*220,y:28+R()*16,z:-66-R()*48,s:1.5+R()*1.2,sp:(1.2+R()*1.4)*(i%2?1:-1)});
  scene.add(new THREE.Mesh(mergedFull(L),VM));})();
+
+// 1-draw-call instanced rotating windmill sails (4 blades) + drifting clouds
+const skyInst=new THREE.InstancedMesh(bx,INST_MAT,4+SKY_CLOUDS.length*3);
+skyInst.frustumCulled=false;
+{
+  let idx=0;
+  for(let i=0;i<4;i++)skyInst.setColorAt(idx++,_C.setHex(0xFFF4E0));
+  for(let i=0;i<SKY_CLOUDS.length*3;i++)skyInst.setColorAt(idx++,_C.setHex(0xFFFFFF));
+  if(skyInst.instanceColor)skyInst.instanceColor.needsUpdate=true;
+}
+scene.add(skyInst);
+function updateSkyProps(dt,t){
+  let idx=0;
+  const spin=reduceMotion?0.4:t*1.1;
+  for(let i=0;i<4;i++){
+    const a=spin+i*Math.PI/2;
+    _V.set(WINDMILL_POS.x+Math.cos(a)*4.6,WINDMILL_POS.y+Math.sin(a)*4.6,WINDMILL_POS.z+4.5);
+    _E.set(0,0,a);_Q.setFromEuler(_E);_S.set(8.6,1.6,.45);
+    _M4.compose(_V,_Q,_S);skyInst.setMatrixAt(idx++,_M4);
+  }
+  for(let i=0;i<SKY_CLOUDS.length;i++){
+    const c=SKY_CLOUDS[i],s=c.s;
+    if(!reduceMotion){c.x+=c.sp*dt;if(c.x>125)c.x=-125;if(c.x<-125)c.x=125;}
+    _Q.identity();
+    _V.set(c.x,c.y,c.z);_S.set(9*s,2.6*s,4*s);_M4.compose(_V,_Q,_S);skyInst.setMatrixAt(idx++,_M4);
+    _V.set(c.x+1.1*s,c.y+1.4*s,c.z);_S.set(5.4*s,3.2*s,3.4*s);_M4.compose(_V,_Q,_S);skyInst.setMatrixAt(idx++,_M4);
+    _V.set(c.x-3.2*s,c.y+.6*s,c.z);_S.set(4*s,2*s,3*s);_M4.compose(_V,_Q,_S);skyInst.setMatrixAt(idx++,_M4);
+  }
+  skyInst.instanceMatrix.needsUpdate=true;
+}
+updateSkyProps(0,0);
 
 /* fences: all 32 segments rendered in 1 InstancedMesh draw call */
 const FG=mergedFull([[.9,4.6,.9,-3,2.3,0,WOOD2],[.9,4.6,.9,3,2.3,0,WOOD2],[SEG,.7,.5,0,3.5,0,WOOD],[SEG,.7,.5,0,1.7,0,WOOD]]);
@@ -609,7 +674,7 @@ function tick(ms){const dt=Math.min((ms-last)/1000||0,.05);last=ms;clock+=dt;
  else{if(window.PartyBridge)PartyBridge.setHumansOut(false);}
  for(let i=cows.length-1;i>=0;i--)if(cows[i].dead)cows.splice(i,1);
  const is=(mode==='play'||mode==='count'||mode==='over')?'Round '+round+'  \u{1F404} '+cows.filter(c=>c.st!=='fall').length:'';if(is!==infoS){infoS=is;info.textContent=is;info.style.display=is?'':'none';}
- pillars.forEach(p=>p.cd-=dt);updDeb(dt);shake*=Math.exp(-9*dt);aim();
+ pillars.forEach(p=>p.cd-=dt);updDeb(dt);if(!reduceMotion)updateSkyProps(dt,clock);shake*=Math.exp(-9*dt);aim();
  fighters.forEach(f=>pose(f,dt,clock));syncInstances();updHud();renderer.render(scene,camera);}
 const audio=VS.createAudio({muteBtn:$('mu')}),ac=audio.wake,tone=audio.tone,noise=audio.noise;
 const SFX={tick:()=>tone(660,660,.12,'square',.07),go:()=>{tone(880,880,.35,'square',.09);tone(1320,1320,.35,'square',.05);},

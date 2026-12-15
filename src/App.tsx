@@ -9,6 +9,7 @@ import {
   assignPlayerCharacter,
   loadCharacterSelection,
   saveCharacterSelection,
+  swapPlayerCharacters,
   type CharacterSelection,
 } from './utils/characters';
 import {
@@ -104,9 +105,9 @@ export default function App() {
   const [tournamentSeries, setTournamentSeries] = useState<TournamentSeriesState | null>(null);
   const [tournamentRoundKey, setTournamentRoundKey] = useState(0);
 
-  // Preload and decode all WebP images once at startup so navigation stays instant
+  // Preload hub WebP images and warm up the 3D engine in idle time
   useEffect(() => {
-    preloadHubAssets();
+    preloadHubAssets({ skipEngineWarmup: isCrazyGamesBuild });
   }, []);
 
   useEffect(() => {
@@ -213,6 +214,14 @@ export default function App() {
   const handleSelectCharacter = useCallback((player: 1 | 2, animalIndex: number) => {
     setCharacterSelection((prev) => {
       const next = assignPlayerCharacter(prev, player, animalIndex);
+      saveCharacterSelection(next);
+      return next;
+    });
+  }, []);
+
+  const handleSwapCharacters = useCallback(() => {
+    setCharacterSelection((prev) => {
+      const next = swapPlayerCharacters(prev);
       saveCharacterSelection(next);
       return next;
     });
@@ -325,6 +334,7 @@ export default function App() {
           layoutTier={viewport.layoutTier}
           selection={characterSelection}
           onSelect={handleSelectCharacter}
+          onSwap={handleSwapCharacters}
           onClose={() => setShowCharacterModal(false)}
         />
       )}

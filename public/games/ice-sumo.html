@@ -41,7 +41,8 @@ if(window.PartyBridge&&PartyBridge.inHub){
 }
 
 /* ---------- Web Audio & Haptics ---------- */
-const VS=window.VoxelShared,{DARK,PIVOT,PARENT,ANIMALS,EXPRS,BLINKS:BLINKABLE,eyesFor:eyeCells,mouthFor:mouthCells,fxFor:fxCells,buildRig,hash3,createRigAnim,defaultPoseTarget,poseIdle,poseRun,poseStun,poseWin,stepRigAnim}=VS;
+const VS=window.VoxelShared,{DARK,PIVOT,PARENT,ANIMALS,EXPRS,BLINKS:BLINKABLE,eyesFor:eyeCells,mouthFor:mouthCells,fxFor:fxCells,buildRig,hash3,buildGeo,createRigAnim,defaultPoseTarget,poseIdle,poseRun,poseStun,poseWin,stepRigAnim}=VS;
+const reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const audio=VS.createAudio({muteBtn:muEl});
 const wakeAudio=audio.wake,setMuted=audio.setMuted,vib=audio.vib,tone=audio.tone,noiseSweep=audio.noise;
 const sfx={
@@ -167,10 +168,62 @@ class IceSumoGame{
 
     this.scene=new THREE.Scene();
     this.scene.background=new THREE.Color(0x9FD3E8);
-    this.scene.fog=new THREE.Fog(0x9FD3E8,300,600);
+    this.scene.fog=new THREE.Fog(0x9FD3E8,240,540);
     this.camera=new THREE.PerspectiveCamera(36,1,1,1500);
-    this.scene.add(new THREE.HemisphereLight(0xFFFFFF,0x9FC4D6,0.88));
-    const sun=new THREE.DirectionalLight(0xFFFFFF,0.55);sun.position.set(-50,110,70);this.scene.add(sun);
+    this.scene.add(new THREE.HemisphereLight(0xFFFFFF,0x9FC4D6,0.9));
+    const sun=new THREE.DirectionalLight(0xFFFFFF,0.58);sun.position.set(-50,110,70);this.scene.add(sun);
+    const rim=new THREE.DirectionalLight(0xBAE6FD,0.36);rim.position.set(55,44,-70);this.scene.add(rim);
+
+    // Merged static Arctic backdrop: distant glaciers, igloo camp, striped lighthouse & snow pines (1 draw call)
+    {
+      const P=[],N=[],C=[],I=[];let o=0;
+      const bb=(w,h,d,x,y,z,hex)=>{
+        const g=unitBox.clone();g.scale(w,h,d);g.translate(x,y,z);_C.setHex(hex);
+        const p=g.attributes.position.array,n=g.attributes.normal.array,ix=g.index.array,vc=p.length/3;
+        for(let k=0;k<p.length;k++){P.push(p[k]);N.push(n[k]);}
+        for(let k=0;k<vc;k++)C.push(_C.r,_C.g,_C.b);
+        for(let k=0;k<ix.length;k++)I.push(ix[k]+o);
+        o+=vc;g.dispose();
+      };
+      // Distant stepped glacier mountains along the far horizon
+      [
+        [-175,-155,70,42,46,0xBCE5F7],[-105,-175,86,58,52,0xD7F0FC],[-28,-182,92,66,54,0xCBEBFA],
+        [52,-176,84,56,50,0xDDF4FE],[128,-168,78,48,48,0xBDE6F7],[188,-148,66,36,44,0xCBEBFA]
+      ].forEach(([gx,gz,gw,gh,gd,col],idx)=>{
+        bb(gw,10,gd,gx,0,gz,0x7AC4E5);
+        bb(gw*0.84,gh*0.55,gd*0.84,gx,5+gh*0.27,gz,col);
+        bb(gw*0.52,gh*0.42,gd*0.52,gx+(idx%2?6:-6),5+gh*0.66,gz,0xF2FBFF);
+        bb(gw*0.26,gh*0.22,gd*0.26,gx+(idx%2?8:-8),5+gh*0.92,gz,0xFFFFFF);
+      });
+      // Left Arctic outpost shelf: igloo + snowy pines + warm lantern
+      (function(ox,oz){
+        bb(34,4,26,ox,-3.2,oz,0x7AC4E5);bb(32,1.6,24,ox,-0.4,oz,0xEAF7FF);
+        bb(11,4.5,11,ox-3,2.5,oz,0xF8FDFF);bb(8.4,3.2,8.4,ox-3,6.2,oz,0xFFFFFF);bb(4.8,2,4.8,ox-3,8.6,oz,0xEAF7FF);
+        bb(4.2,3.4,3.4,ox-3,2,oz+6.4,0xD9EFFA);bb(2.4,2.2,1,ox-3,1.6,oz+7.8,0x1E3A5F);
+        bb(1.2,5.5,1.2,ox+7,3.1,oz+4,0x6B4A2E);bb(1.8,1.8,1.8,ox+7,6.4,oz+4,0xFFD23F);
+        [[ox+10,oz-5,1.1],[ox-12,oz-6,0.95]].forEach(([tx,tz,s])=>{
+          bb(1.4*s,4*s,1.4*s,tx,2.2*s,tz,0x6B4A2E);
+          bb(6.4*s,3.4*s,6.4*s,tx,5.4*s,tz,0x1F6B4E);bb(4.6*s,3*s,4.6*s,tx,8.2*s,tz,0x27805E);bb(2.8*s,2.2*s,2.8*s,tx,10.5*s,tz,0xFFFFFF);
+        });
+      })(-92,-68);
+      // Right Arctic lighthouse shelf: striped tower + glowing beacon + wooden boat
+      (function(lx,lz){
+        bb(30,4,24,lx,-3.2,lz,0x7AC4E5);bb(28,1.6,22,lx,-0.4,lz,0xEAF7FF);
+        [0xEF4444,0xF8FAFC,0xEF4444,0xF8FAFC,0xEF4444].forEach((c,i)=>bb(7.2-i*0.5,4.2,7.2-i*0.5,lx+4,2.5+i*4.2,lz-2,c));
+        bb(6.6,0.9,6.6,lx+4,22,lz-2,0x1E3A5F);
+        bb(4.2,3.6,4.2,lx+4,24.2,lz-2,0xFFE066);
+        bb(5.8,1.6,5.8,lx+4,26.8,lz-2,0xEF4444);
+        // Little moored boat & snowman
+        bb(8,2,4,lx-8,-3.5,lz+9,0x8A5A2E);bb(6.5,1.2,2.8,lx-8,-2.8,lz+9,0xB07A45);
+        bb(3.2,3.2,3.2,lx-7,1.8,lz-3,0xFFFFFF);bb(2.2,2.2,2.2,lx-7,4.5,lz-3,0xFFFFFF);bb(1.6,0.6,1.6,lx-7,5.9,lz-3,0xEF4444);
+      })(92,-66);
+      // Two side icebergs with flags/snowmen
+      [[-78,12],[78,14]].forEach(([sx,sz],idx)=>{
+        bb(14,3.4,12,sx,-3.4,sz,0x7AC4E5);bb(12.5,1.4,11,sx,-1,sz,0xEAF7FF);
+        bb(0.6,7,0.6,sx,3.2,sz,0x7A4A2E);bb(3.6,2.2,0.4,sx+2,5.6,sz,idx?0x38BDF8:0xFF6B3D);
+      });
+      this.scene.add(new THREE.Mesh(buildGeo(THREE,P,N,C,I),new THREE.MeshLambertMaterial({vertexColors:true})));
+    }
 
     const sea=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.MeshLambertMaterial({color:0x3FA9D0}));
     sea.rotation.x=-Math.PI/2;sea.position.y=-5;this.scene.add(sea);
@@ -233,6 +286,18 @@ class IceSumoGame{
     this.chunksMesh=new THREE.InstancedMesh(chunkGeo,new THREE.MeshLambertMaterial({vertexColors:true}),this.chunkItems.length);
     this.chunksMesh.frustumCulled=false;
     this.scene.add(this.chunksMesh);
+
+    // 1-draw-call ambient snow motes + drifting sky clouds
+    this.snowItems=[];this.skyClouds=[];
+    for(let i=0;i<36;i++){
+      this.snowItems.push({x:(Math.random()-0.5)*130,y:6+Math.random()*54,z:(Math.random()-0.5)*95,vy:4.5+Math.random()*5,vx:(Math.random()-0.5)*2.5,ph:Math.random()*6.28,s:0.45+Math.random()*0.45});
+    }
+    for(let i=0;i<6;i++){
+      this.skyClouds.push({x:(Math.random()-0.5)*260,y:34+Math.random()*22,z:-92-Math.random()*55,s:1.8+Math.random()*1.6,sp:(1.4+Math.random()*1.5)*(i%2?1:-1)});
+    }
+    this.ambientMesh=new THREE.InstancedMesh(unitBox,new THREE.MeshBasicMaterial({color:0xFFFFFF,transparent:true,opacity:0.86}),this.snowItems.length+this.skyClouds.length*3);
+    this.ambientMesh.frustumCulled=false;
+    this.scene.add(this.ambientMesh);
 
     this.particleMesh=new THREE.InstancedMesh(unitBox,new THREE.MeshBasicMaterial({color:0xFFFFFF}),MAX_PART);
     this.particleMesh.frustumCulled=false;
@@ -1021,6 +1086,27 @@ class IceSumoGame{
       _M4P.compose(_V,_QU,_VS);this.chunksMesh.setMatrixAt(i,_M4P);
     }
     this.chunksMesh.instanceMatrix.needsUpdate=true;
+    if(this.ambientMesh){
+      let aIdx=0;
+      for(let i=0;i<this.snowItems.length;i++){
+        const sn=this.snowItems[i];
+        if(!reduceMotion){
+          sn.y-=sn.vy*rawDt;sn.x+=(sn.vx+Math.sin(t*1.4+sn.ph)*1.5)*rawDt;
+          if(sn.y<-3){sn.y=58;sn.x=(Math.random()-0.5)*130;}
+        }
+        _V.set(sn.x,sn.y,sn.z);_QU.identity();_VS.set(sn.s,sn.s,sn.s);
+        _M4P.compose(_V,_QU,_VS);this.ambientMesh.setMatrixAt(aIdx++, _M4P);
+      }
+      for(let i=0;i<this.skyClouds.length;i++){
+        const cl=this.skyClouds[i],s=cl.s;
+        if(!reduceMotion){cl.x+=cl.sp*rawDt;if(cl.x>150)cl.x=-150;if(cl.x<-150)cl.x=150;}
+        _QU.identity();
+        _V.set(cl.x,cl.y,cl.z);_VS.set(10*s,2.8*s,4.2*s);_M4P.compose(_V,_QU,_VS);this.ambientMesh.setMatrixAt(aIdx++,_M4P);
+        _V.set(cl.x+1.2*s,cl.y+1.5*s,cl.z);_VS.set(6*s,3.4*s,3.8*s);_M4P.compose(_V,_QU,_VS);this.ambientMesh.setMatrixAt(aIdx++,_M4P);
+        _V.set(cl.x-3.5*s,cl.y+0.6*s,cl.z);_VS.set(4.5*s,2.2*s,3.2*s);_M4P.compose(_V,_QU,_VS);this.ambientMesh.setMatrixAt(aIdx++,_M4P);
+      }
+      this.ambientMesh.instanceMatrix.needsUpdate=true;
+    }
     this.rip1.material.map.offset.x+=rawDt*0.012;this.rip1.material.map.offset.y+=rawDt*0.006;
     this.rip2.material.map.offset.x-=rawDt*0.008;this.rip2.material.map.offset.y+=rawDt*0.011;
     this.foam.scale.setScalar(this.ER/BASE_R*(1+Math.sin(t*1.3)*0.02));this.foam.material.opacity=0.55+Math.sin(t*1.3+1)*0.15;
