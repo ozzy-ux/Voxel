@@ -282,7 +282,7 @@ function updHud(){fighters.forEach(f=>{f.pp.forEach((e,j)=>e.classList.toggle('o
   if(humanCount===2&&fighters[0]){const pL=fighters[0],s2=(pL.moving?'D':pL.ammo<=0?'E':'F')+(pL.dir>0?'a':'b')+pL.ammo;
     if(s2!==fbS2){fbS2=s2;fl2.textContent=pL.moving?'P1 GO':(pL.ammo<=0?'RELOAD':'P1 '+pL.ammo);fa2.textContent=pL.dir>0?'\u21BA':'\u21BB';fb2.classList.toggle('drv',pL.moving);fb2.classList.toggle('empty',!pL.moving&&pL.ammo<=0);}}}
 
-function tryFire(f){if(!f||!f.alive||mode!=='play'||f.cd>0)return;if(f.ammo>0)fire(f);else if(!f.ai)SFX.empty();}
+function tryFire(f){if(!f||!f.alive||mode!=='play')return;if(f.ammo>0){if(f.ai&&f.cd>0)return;fire(f);}else if(!f.ai)SFX.empty();}
 function press(f){if(f.btn||!f.alive||mode!=='play')return;f.btn=true;f.holdT=0;tryFire(f);}
 function release(f){if(!f.btn)return;f.btn=false;const st=ctrl?ctrl.getStick(f.humanIdx):{m:0};if(st.m<=.12)f.moving=false;f.dir=-f.dir;}
 function fire(f){f.ammo=Math.max(0,f.ammo-1);f.relCool=RELOAD_T;f.cd=CD;f.rc=1;f.qv=9;const ux=Math.sin(f.h),uz=Math.cos(f.h);

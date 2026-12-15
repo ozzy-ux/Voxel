@@ -447,7 +447,7 @@ function mk(ai,k){
 function reset(f,x,z){
   Object.assign(f,{x,z,y:0,vx:0,vz:0,kx:0,kz:0,rx:0,h:Math.atan2(-x,-z),alive:true,win:false,got:0,crT:0,cake:-1,stun:0,stunMax:STUN,inv:0,still:0,thr:0,cd:.3,
     q:0,qv:0,pickT:0,smugT:0,recoilT:0,
-    aiT:R()*.25,hold:false,gx:x,gz:z,rt:.2,ah:Math.atan2(-x,-z),rng:16+R()*14,dg:.2+R()*.15,sp:21+R()*3.5,roamT:0});
+    aiT:R()*.32,hold:false,gx:x,gz:z,rt:.28,ah:Math.atan2(-x,-z),rng:14+R()*12,dg:.10+R()*.12,sp:18.5+R()*2.5,roamT:0});
   f.anim.walkPhase=0;
   f.root.visible=true;f.root.rotation.set(0,0,0);f.cr.forEach(m=>m.visible=false);setExpr(f,f.idle,false);
 }
@@ -495,7 +495,7 @@ function plan(f){
     const dx=t.x-f.x,dz=t.z-f.z,d=Math.hypot(dx,dz);
     f.ah=Math.atan2(dx,dz);
     if(!f.hold&&d<=f.rng){
-      f.hold=true;f.rt=d<8?.08:(.12+R()*.22);
+      f.hold=true;f.rt=d<8?.20:(.26+R()*.28);
     }else if(f.hold&&d>f.rng+7){
       f.hold=false;f.gx=t.x;f.gz=t.z;
     }else if(!f.hold){
@@ -536,7 +536,7 @@ function plan(f){
 
 function ai(f,dt){
   f.aiT-=dt;f.roamT-=dt;
-  if(f.aiT<=0){f.aiT=.14+R()*.12;plan(f);}
+  if(f.aiT<=0){f.aiT=.22+R()*.14;plan(f);}
   const dx=f.gx-f.x,dz=f.gz-f.z,d=Math.hypot(dx,dz);
   if(f.hold||d<1.4){f.vx=f.vz=0;return;}
   let vx=dx/d,vz=dz/d;
@@ -559,7 +559,7 @@ function throwCake(f){
   let ang=f.h,best=null,bd=.55;
   fighters.forEach(e=>{if(e===f||!e.alive)return;const dx=e.x-f.x,dz=e.z-f.z,a=Math.atan2(dx,dz),df=Math.abs(wr(a-ang));if(df<bd&&Math.hypot(dx,dz)<70){bd=df;best=a;}});
   if(best!==null)ang=best;
-  if(f.ai)ang+=(R()-.5)*.1;
+  if(f.ai)ang+=(R()-.5)*.26;
   f.h=ang;const ux=Math.sin(ang),uz=Math.cos(ang),col=f.cake;
   shots.push({x:f.x+ux*3,z:f.z+uz*3,ux,uz,from:f,age:0,col});
   f.cake=-1;f.hold=false;f.thr=.34;f.cd=.35;f.still=0;f.q=.36;f.qv=0;SFX.throw();

@@ -191,25 +191,44 @@ function merged(list){
 /* ---------- Chasing NPC Ghosts (No safe lights — dodge & survive!) ---------- */
 const npcGhostGeo=(function(){
   const W=[], w=(...a)=>W.push(a);
-  w(3.2,4.0,3.0,0,4.2,0,0xE0F2FE); // draped sheet body
-  w(4.0,1.6,3.8,0,2.2,0,0xBAE6FD); // wavy lower hem
-  w(2.8,2.6,2.8,0,7.2,0,0xF8FAFC); // rounded ghost head
-  w(.7,.9,.4,-.75,7.2,1.45,0x0F172A); // left hollow eye
-  w(.7,.9,.4,.75,7.2,1.45,0x0F172A); // right hollow eye
-  w(.9,1.2,.9,-2.0,4.8,.7,0xE0F2FE); // stubby arm L
-  w(.9,1.2,.9,2.0,4.8,.7,0xE0F2FE); // stubby arm R
+  // Tall glowing voxel sheet body (matches thumbnail silhouette)
+  w(3.2,5.1,3.0, 0,5.35,0, 0xDDFBFF);
+
+  // Flared stepped lower skirt collar
+  w(4.0,.85,3.8, 0,2.45,0, 0xA5F3FC);
+
+  // 8 chunky pixelated hanging teeth (3 teeth with 2 gaps on all 4 sides)
+  w(.9,.75,.9,  -1.55,1.65, 1.45, 0x8CEEFF);
+  w(.85,.75,.9,  0,   1.65, 1.45, 0x8CEEFF);
+  w(.9,.75,.9,   1.55,1.65, 1.45, 0x8CEEFF);
+  w(.9,.75,.9,  -1.55,1.65,-1.45, 0x8CEEFF);
+  w(.85,.75,.9,  0,   1.65,-1.45, 0x8CEEFF);
+  w(.9,.75,.9,   1.55,1.65,-1.45, 0x8CEEFF);
+  w(.9,.75,.85, -1.55,1.65, 0,    0x8CEEFF);
+  w(.9,.75,.85,  1.55,1.65, 0,    0x8CEEFF);
+
+  // Short boxy forward-reaching arms
+  w(.85,.85,1.55, -1.9,4.55,.75, 0xC4F9FF);
+  w(.85,.85,1.55,  1.9,4.55,.75, 0xC4F9FF);
+
   return merged(W);
 })();
-const npcGhostMat=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.88,emissive:0x0EA5E9,emissiveIntensity:.35});
-const npcAuraGeo=new THREE.RingGeometry(1.75,2.25,24);
-const npcAuraMat=new THREE.MeshBasicMaterial({color:0x67E8F9,transparent:true,opacity:.48,depthWrite:false});
+const npcGhostMat=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.82,emissive:0x38BDF8,emissiveIntensity:.62});
+const npcEyesGeo=merged([
+  [.76,.92,.22, -.72,6.55,1.48, 0x164E63],
+  [.76,.92,.22,  .72,6.55,1.48, 0x164E63]
+]);
+const npcEyesMat=new THREE.MeshLambertMaterial({color:0x164E63});
+const npcAuraGeo=new THREE.RingGeometry(1.65,2.18,28);
+const npcAuraMat=new THREE.MeshBasicMaterial({color:0x67E8F9,transparent:true,opacity:.72,depthWrite:false});
 
 function spawnNpcGhost(x,z,sp){
   const grp=new THREE.Group();
   const body=new THREE.Mesh(npcGhostGeo,npcGhostMat);
+  const eyes=new THREE.Mesh(npcEyesGeo,npcEyesMat);
   const aura=new THREE.Mesh(npcAuraGeo,npcAuraMat);
-  aura.rotation.x=-Math.PI/2; aura.position.y=-1.2;
-  grp.add(body,aura);
+  aura.rotation.x=-Math.PI/2; aura.position.y=-1.15;
+  grp.add(body,eyes,aura);
   grp.position.set(x,1.4,z);
   grp.scale.setScalar(.05);
   scene.add(grp);

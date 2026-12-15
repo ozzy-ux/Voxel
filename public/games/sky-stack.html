@@ -410,7 +410,7 @@ function mkFighter(ai,k){
     root,g,eyes,mouth,fx,zz,hatMesh,sh,tag,
     expr:null,blinking:0,blinkIn:2,
     score:0,floors:0,stepCount:0,combo:0,alive:true,win:false,leaderLag:false,
-    cx:LANE_X[k],tw:BASE_W,topY:0,x:LANE_X[k],y:0,vy:0,vx:0,vz:0,onGround:true,jumpBuf:0,
+    cx:LANE_X[k],tw:BASE_W,topY:0,x:LANE_X[k],y:0,z:0,vy:0,vx:0,vz:0,onGround:true,jumpBuf:0,
     stack:[],blk:null,nextIn:0,ph,
     skill:0.38+R()*0.34,botTargetDist:0,
     q:0,qv:0,perfT:0,expandT:0,sliceT:0,sliceDir:0,
@@ -427,7 +427,7 @@ function resetFighter(f){
   clearFighterTower(f);
   f.alive=true;f.win=false;f.leaderLag=false;f.floors=0;f.stepCount=0;f.combo=0;
   f.cx=LANE_X[f.k];f.tw=BASE_W;f.topY=0;
-  f.x=f.cx;f.y=0;f.vy=0;f.vx=0;f.vz=0;f.onGround=true;f.jumpBuf=0;
+  f.x=f.cx;f.y=0;f.z=0;f.vy=0;f.vx=0;f.vz=0;f.onGround=true;f.jumpBuf=0;
   f.nextIn=0.35+f.k*0.04;
   f.q=0;f.qv=0;f.perfT=0;f.expandT=0;f.sliceT=0;f.sliceDir=0;
   Object.assign(f.c,defaultPoseTarget(),{walkPhase:0});
@@ -516,7 +516,7 @@ function eliminate(f,label,pushDir){
   if(!f.alive)return;
   f.alive=false;f.combo=0;
   if(elimOrder.indexOf(f.hubId)<0)elimOrder.push(f.hubId);
-  f.vy=14;f.vx=(pushDir||(R()>0.5?1:-1))*11;f.vz=4+R()*4;
+  f.vy=14;f.vx=(pushDir||(R()>0.5?1:-1))*11;f.vz=5+R()*3;
   setExpr(f,'surprised');
   if(!f.ai)SFX.bonk();
   shake=Math.max(shake,f.ai?0.9:2.2);
@@ -684,19 +684,20 @@ function animateFighter(f,dt,t){
 
   if(!f.alive){
     f.vy-=48*dt;
-    f.x+=f.vx*dt;f.y+=f.vy*dt;
-    tgt.armL_z=2.4+Math.sin(t*28+f.ph)*0.45;
-    tgt.armR_z=2.4-Math.sin(t*28+f.ph)*0.45;
-    tgt.armL_x=Math.sin(t*24+f.ph)*1.1;
-    tgt.armR_x=-Math.sin(t*24+f.ph)*1.1;
-    tgt.legL_x=Math.sin(t*30+f.ph)*1.25;
-    tgt.legR_x=-Math.sin(t*30+f.ph)*1.25;
-    tgt.headRoll=Math.sin(t*20+f.ph)*0.32;
+    f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;
+    tgt.lean=-0.16;
+    tgt.bodyRoll=cl(-f.vx*0.024,-0.26,0.26);
+    tgt.armL_z=2.35+Math.sin(t*24+f.ph)*0.35;
+    tgt.armR_z=2.35-Math.sin(t*24+f.ph)*0.35;
+    tgt.armL_x=Math.sin(t*22+f.ph)*0.85;
+    tgt.armR_x=-Math.sin(t*22+f.ph)*0.85;
+    tgt.legL_x=Math.sin(t*26+f.ph)*0.95;
+    tgt.legR_x=-Math.sin(t*26+f.ph)*0.95;
+    tgt.headRoll=Math.sin(t*18+f.ph)*0.24;
     if(f.expr!=='panic')setExpr(f,'panic');
-    stepRigAnim(c,g,tgt,dt,26);
-    f.root.position.set(f.x,f.y,f.vz);
-    f.root.rotation.z+=dt*6.5*(f.vx>=0?-1:1);
-    f.root.rotation.x+=dt*3.5;
+    stepRigAnim(c,g,tgt,dt,24);
+    f.root.position.set(f.x,f.y,f.z);
+    f.root.rotation.set(0,0,0);
     f.root.scale.setScalar(CHAR_SCA);
     f.sh.visible=false;
     return;
