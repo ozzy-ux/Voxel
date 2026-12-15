@@ -38,7 +38,7 @@ import {
   shouldAutoEnterFullscreen,
 } from './utils/fullscreen';
 import { preloadHubAssets } from './utils/preloadAssets';
-import { soundEngine } from './utils/sound';
+import { isLobbyMusicScreen, soundEngine } from './utils/sound';
 import {
   buildTournamentCast,
   createTournamentSeries,
@@ -120,6 +120,10 @@ export default function App() {
   useEffect(() => {
     soundEngine.setMuted(isMuted);
   }, [isMuted]);
+
+  useEffect(() => {
+    soundEngine.setLobbyMusicActive(isLobbyMusicScreen(screen));
+  }, [screen]);
 
   useEffect(() => {
     const syncHidden = () => setPageHidden(document.hidden);
